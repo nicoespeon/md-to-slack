@@ -372,8 +372,12 @@ function toPlainText(tokens: Token[], parser: Parser) {
 
 // Decoded first: marked leaves the entities of a URL as written.
 function toMrkdwnUrl(href: string) {
-  return escapeMrkdwn(cleanUrl(decodeEntities(href)));
+  const url = escapeMrkdwn(cleanUrl(decodeEntities(href)));
+  return STARTS_LIKE_A_MENTION.test(url) ? "" : url;
 }
+
+// Slack reads `<!channel|x>`, `<@U123|x>` and `<#C123|x>` as mentions, not links.
+const STARTS_LIKE_A_MENTION = /^[!@#]/;
 
 export function cleanUrl(href: string) {
   try {

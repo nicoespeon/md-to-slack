@@ -216,6 +216,20 @@ describe("Markdown to Slack", () => {
         expect(result).toBe(expected);
       },
     );
+
+    test.each([
+      { markdown: "[x](!channel)", expected: "x" },
+      { markdown: "[x](@U123)", expected: "x" },
+      { markdown: "[x](#C123)", expected: "x" },
+      { markdown: "[x](&#33;channel)", expected: "x" },
+      { markdown: "![x](!channel)", expected: "x" },
+    ])(
+      "keeps only the text of $markdown, whose URL Slack would read as a mention",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
   });
 
   describe("converts paragraphs to Slack syntax", () => {
