@@ -388,6 +388,28 @@ const cases: SmokeCase[] = [
       ].join("\n"),
     ),
   },
+  {
+    name: "text: entities written in the Markdown",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "Tom &amp; Jerry, 1 &lt; 2, say &quot;hi&quot;, &copy; 2026, a & b < c",
+        "Inline code: `&amp;` and `<a>` and `a & b`",
+        "```\n&amp; <b>bold</b> & <https://example.com>\n```",
+      ].join("\n\n"),
+    ),
+  },
+  {
+    name: "blocks: entities in a header, an alt and table cells",
+    expected: "accepted",
+    payload: blocksFrom(
+      [
+        "# A &amp; B and C & D",
+        `![E &amp; F](${IMAGE_URL})`,
+        "| G &amp; H | I & J |\n| - | - |\n| `&amp;` | <b>x</b> |",
+      ].join("\n\n"),
+    ),
+  },
 ];
 
 type SmokeCase = {
