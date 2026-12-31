@@ -32,9 +32,9 @@ const slackText = markdownToSlack("Hello **World**! How are you _today_?");
 
 ### 🧭 Which function should I use?
 
-Use `markdownToSlackBlocks()` to post a message that shows real tables, images, headers and dividers.
+Use `markdownToSlack()` when you just need text in Slack's syntax. It returns a string that works wherever Slack takes mrkdwn, like the `text` of a message or of a `section` block.
 
-Use `markdownToSlack()` when you need a string: it works wherever Slack takes mrkdwn, like the `text` of a `section` block.
+Use `markdownToSlackBlocks()` to post a message that shows real tables, images, headers and dividers. It returns Block Kit blocks, so its output follows what Block Kit accepts and can change when Slack changes it.
 
 Both take a Markdown string. Here is how they differ:
 
