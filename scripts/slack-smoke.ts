@@ -493,6 +493,18 @@ const cases: SmokeCase[] = [
       ].join("\n\n"),
     ),
   },
+  {
+    name: "text: inline leftovers",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "**bold before `code one\ncode two` bold after**",
+        "[link with a query](https://www.google.com/search?q=slack&hl=en)",
+        "<https://www.google.com/search?q=slack&hl=en>",
+        "before [link without URL]() and ![image without URL]() after",
+      ].join("\n\n"),
+    ),
+  },
 ];
 
 type SmokeCase = {

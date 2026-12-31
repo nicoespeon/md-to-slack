@@ -189,7 +189,8 @@ const renderer = {
   },
 
   codespan(token) {
-    return escapeMrkdwn(token.raw);
+    // A line ending is a space in inline code, which Slack ends with its line.
+    return escapeMrkdwn(token.raw.replaceAll("\n", " "));
   },
 
   br() {
@@ -205,7 +206,10 @@ const renderer = {
     const text = onOneLine(
       this.parser.parseInline(unwrapLinksAndImages(token.tokens)),
     );
-    const url = cleanUrl(token.href);
+    const url = toMrkdwnUrl(token.href);
+    if (!url) {
+      return text;
+    }
 
     return url === text || url === `mailto:${text}` || !text
       ? `<${url}>`
@@ -214,10 +218,13 @@ const renderer = {
 
   image(token) {
     // mrkdwn can't display images, so we link to them. Use Slack Block Kit to show them.
-    const url = cleanUrl(token.href);
+    const url = toMrkdwnUrl(token.href);
     const altText = onOneLine(
       this.parser.parseInline(unwrapLinksAndImages(token.tokens)),
     );
+    if (!url) {
+      return altText;
+    }
 
     return altText ? `<${url}|${altText}>` : `<${url}>`;
   },
@@ -336,6 +343,11 @@ function toPlainText(tokens: Token[], parser: Parser) {
   });
 
   return parser.parseInline(tokens, plainTextRenderer);
+}
+
+// Decoded first: marked leaves the entities of a URL as written.
+function toMrkdwnUrl(href: string) {
+  return escapeMrkdwn(cleanUrl(decodeEntities(href)));
 }
 
 export function cleanUrl(href: string) {
