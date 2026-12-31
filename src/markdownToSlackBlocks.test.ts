@@ -815,6 +815,48 @@ describe("Markdown to Slack blocks", () => {
       expect(result).toEqual([section("a".repeat(2998)), section("&amp;b")]);
     });
 
+    test("cuts a line that is too long between two words", () => {
+      const result = markdownToSlackBlocks(
+        `${"a".repeat(2990)} ${"b".repeat(20)}`,
+      );
+
+      expect(result).toEqual([
+        section("a".repeat(2990)),
+        section("b".repeat(20)),
+      ]);
+    });
+
+    test("cuts a line that is too long inside a word that would not fit in a section anyway", () => {
+      const result = markdownToSlackBlocks(`- ${"a".repeat(4000)}`);
+
+      expect(result).toEqual([
+        section(`• ${"a".repeat(2998)}`),
+        section("a".repeat(1002)),
+      ]);
+    });
+
+    test("cuts a line that is too long before the link whose text has the last whitespace", () => {
+      const result = markdownToSlackBlocks(
+        `${"a".repeat(2972)} [the docs](https://example.com)`,
+      );
+
+      expect(result).toEqual([
+        section("a".repeat(2972)),
+        section("<https://example.com|the docs>"),
+      ]);
+    });
+
+    test("cuts a line that is too long before the link it would cut in half", () => {
+      const result = markdownToSlackBlocks(
+        `${"a".repeat(2990)}[docs](https://example.com) tail`,
+      );
+
+      expect(result).toEqual([
+        section("a".repeat(2990)),
+        section("<https://example.com|docs> tail"),
+      ]);
+    });
+
     test("cuts a line of code that is too long, leaving room for the fences", () => {
       const codeBlock = (code: string) => ["```", code, "```"].join("\n");
 
