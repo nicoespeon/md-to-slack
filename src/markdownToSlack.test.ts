@@ -552,6 +552,17 @@ A &amp; B   | A &amp; B
 \`\`\``);
     });
 
+    test("shows once the URL of a cell written with an entity", () => {
+      const result = markdownToSlack(`| Link |
+|------|
+| <https://x.io/?a=1&amp;b=2> |`);
+      expect(result).toBe(`\`\`\`
+Link
+---------------------
+https://x.io/?a=1&amp;b=2
+\`\`\``);
+    });
+
     test("keeps one blank line around a table between paragraphs", () => {
       const result = markdownToSlack(`Before
 
