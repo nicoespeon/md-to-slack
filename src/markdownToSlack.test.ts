@@ -506,6 +506,35 @@ x     | y   | z
 ☐ Add delight to the experience when all tasks are complete :tada:`);
     });
 
+    test.each([
+      {
+        item: "an item",
+        markdown: "- item one\n  item two\n- b",
+        expected: "- item one\n  item two\n- b",
+      },
+      {
+        item: "a nested item",
+        markdown: "- a\n  - item one\n    item two\n- b",
+        expected: "- a\n  - item one\n    item two\n- b",
+      },
+      {
+        item: "an ordered item",
+        markdown: "1. item one\n   item two\n2. b",
+        expected: "1. item one\n   item two\n2. b",
+      },
+      {
+        item: "an ordered item with a wider number",
+        markdown: "10. item one\n    item two\n11. b",
+        expected: "10. item one\n    item two\n11. b",
+      },
+    ])(
+      "aligns the continuation line of $item under its text",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
     test("indents the second paragraph of an item", () => {
       const result = markdownToSlack(`- a
 

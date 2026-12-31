@@ -64,6 +64,7 @@ const renderer = {
      */
     const parseItemContent = (
       itemTokens: (typeof token.items)[0]["tokens"],
+      markerIndent: string,
     ) => {
       // Process text tokens' inline children for proper formatting
       return itemTokens
@@ -89,7 +90,9 @@ const renderer = {
           const previous = itemTokens[i - 1];
           const continuesMarkerLine = !previous || previous.type === "checkbox";
           if (continuesMarkerLine) {
-            return block;
+            return isParagraph
+              ? indentContinuationLines(block, markerIndent)
+              : block;
           }
 
           const indented = isParagraph ? indent(block) : block;
@@ -98,15 +101,20 @@ const renderer = {
         .join("");
     };
 
-    const items = token.ordered
-      ? token.items.map(
-          (item, i) =>
-            `${Number(token.start) + i}. ${parseItemContent(item.tokens)}`,
-        )
-      : token.items.map((item) => {
-          const marker = item.task ? (item.checked ? "☒" : "☐") : "-";
-          return `${marker} ${parseItemContent(item.tokens)}`;
-        });
+    const markerOf = (item: (typeof token.items)[0], i: number) => {
+      if (token.ordered) {
+        return `${Number(token.start) + i}. `;
+      }
+
+      const bullet = item.task ? (item.checked ? "☒" : "☐") : "-";
+      return `${bullet} `;
+    };
+
+    const items = token.items.map((item, i) => {
+      const marker = markerOf(item, i);
+      const markerIndent = " ".repeat(marker.length);
+      return `${marker}${parseItemContent(item.tokens, markerIndent)}`;
+    });
 
     return endLineIfDirectlyFollowed(token, items.join("\n"));
   },
@@ -232,17 +240,26 @@ function unwrapBold(tokens: Token[]) {
 }
 
 function indent(text: string) {
+  return indentFromLine(0, text, "  ");
+}
+
+// The first line follows the marker, the next ones align under it.
+function indentContinuationLines(text: string, markerIndent: string) {
+  return indentFromLine(1, text, markerIndent);
+}
+
+function indentFromLine(firstLine: number, text: string, indentation: string) {
   return text
     .split("\n")
     .reduce<{ lines: string[]; isInCode: boolean }>(
-      ({ lines, isInCode }, line) => {
+      ({ lines, isInCode }, line, i) => {
         // Indenting a code block would add spaces to the code itself.
         const isCode = isInCode || line.startsWith("```");
-        const isIndented = !isCode && line !== "";
+        const isIndented = !isCode && line !== "" && i >= firstLine;
         // A fence can open on a marker's line, when code starts an item.
         const isFence = line.split("```").length === 2;
         return {
-          lines: [...lines, isIndented ? `  ${line}` : line],
+          lines: [...lines, isIndented ? `${indentation}${line}` : line],
           isInCode: isFence ? !isInCode : isInCode,
         };
       },
