@@ -11,6 +11,20 @@ describe("Markdown to Slack", () => {
     expect(result).toBe("Hello &amp; &lt;&lt; World &gt;&gt;");
   });
 
+  test.each([
+    { markdown: "Tom &amp; Jerry", expected: "Tom &amp; Jerry" },
+    { markdown: "1 &lt; 2", expected: "1 &lt; 2" },
+    { markdown: "2 &gt; 1", expected: "2 &gt; 1" },
+    { markdown: "say &quot;hi&quot;", expected: 'say "hi"' },
+    { markdown: "write &amp;lt; for <", expected: "write &amp;lt; for &lt;" },
+  ])(
+    "keeps an entity written in the Markdown as a single character: $markdown",
+    ({ markdown, expected }) => {
+      const result = markdownToSlack(markdown);
+      expect(result).toBe(expected);
+    },
+  );
+
   describe("converts bold to Slack syntax", () => {
     test("supports **", () => {
       const result = markdownToSlack("Hello **world**! How are **you**?");
@@ -219,6 +233,14 @@ console.log(some);
       expect(result).toBe("This is a sentence with some `inline *code*` in it");
     });
 
+    test.each([
+      { code: "inline code", markdown: "`&amp;`" },
+      { code: "a code block", markdown: "```\n&amp;\n```" },
+    ])("leaves an entity written in $code as it is", ({ markdown }) => {
+      const result = markdownToSlack(markdown);
+      expect(result).toBe(markdown);
+    });
+
     test("supports 4-space indentation", () => {
       const result = markdownToSlack(`Here is some code:
 
@@ -320,6 +342,19 @@ Operator | Meaning
 a &amp;&amp; b   | and
 a &lt; b    | less
 a &gt; b    | more
+\`\`\``);
+    });
+
+    test("counts an entity written in a cell as a single character, but not in code", () => {
+      const result = markdownToSlack(`| Written | Shown |
+|---------|-------|
+| A &amp; B | A & B |
+| \`&amp;\` | &amp; |`);
+      expect(result).toBe(`\`\`\`
+Written | Shown
+--------|------
+A &amp; B   | A &amp; B
+&amp;amp;   | &amp;
 \`\`\``);
     });
 
