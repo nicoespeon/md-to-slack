@@ -365,7 +365,7 @@ function splitBlock({ token, mrkdwn }: MarkdownBlock) {
     : splitOnLines(
         text.split("\n"),
         MAX_SECTION_TEXT_LENGTH,
-        findCutOutsideLink,
+        findCutBetweenWords,
       ).map(trimBlankLines);
 }
 
@@ -398,6 +398,17 @@ function cutLine(line: string, maxLength: number, findCut: FindCut): string[] {
 }
 
 type FindCut = (line: string, maxLength: number) => number;
+
+const LINK = /<[^>]*>/g;
+
+function findCutBetweenWords(line: string, maxLength: number) {
+  const words = line.replace(LINK, (link) => "x".repeat(link.length));
+  const lastWordStart = words.slice(0, maxLength).search(/\S*$/);
+  const lastWordLength = words.slice(lastWordStart).search(/\s|$/);
+  const canMoveLastWord = lastWordStart > 0 && lastWordLength <= maxLength;
+
+  return canMoveLastWord ? lastWordStart : findCutOutsideLink(line, maxLength);
+}
 
 // Half a link shows as written in Slack: `<https://exa` then `mple.com|text>`.
 function findCutOutsideLink(line: string, maxLength: number) {
