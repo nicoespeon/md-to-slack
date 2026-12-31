@@ -674,6 +674,30 @@ x     | y   | z
     );
 
     test.each([
+      {
+        item: "an item",
+        markdown: "- item one  \n  item two",
+        expected: "- item one\n  item two",
+      },
+      {
+        item: "an ordered item",
+        markdown: "1. item one  \n   item two",
+        expected: "1. item one\n   item two",
+      },
+      {
+        item: "the bold text of an item",
+        markdown: "- **one  \n  two**",
+        expected: "- *one*\n  *two*",
+      },
+    ])(
+      "aligns the line after a hard line-break in $item under its text",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
+    test.each([
       { list: "a list", markdown: "- - a", expected: "- - a" },
       {
         list: "a list in an ordered item",
