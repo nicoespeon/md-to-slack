@@ -85,6 +85,10 @@ function toHeader(heading: Tokens.Heading): HeaderBlock | undefined {
 function toPlainText(tokens: Token[]): string {
   return tokens
     .map((token) => {
+      if (token.type === "br") {
+        return "\n";
+      }
+
       if ("tokens" in token && token.tokens) {
         return toPlainText(token.tokens);
       }

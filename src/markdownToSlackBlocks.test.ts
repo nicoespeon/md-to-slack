@@ -277,6 +277,12 @@ describe("Markdown to Slack blocks", () => {
     expect(result).toEqual([header("A & B: bold nested, code and the docs")]);
   });
 
+  test("keeps the hard line break of a heading written on several lines", () => {
+    const result = markdownToSlackBlocks("Title  \nmore\n===");
+
+    expect(result).toEqual([header("Title\nmore")]);
+  });
+
   test("keeps a heading over 150 characters in the text", () => {
     const longestHeader = "a".repeat(150);
     const tooLong = "b".repeat(151);
