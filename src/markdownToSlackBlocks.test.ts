@@ -92,29 +92,206 @@ describe("Markdown to Slack blocks", () => {
     ]);
   });
 
-  test("renders the cells of a table as plain text", () => {
+  test.each([
+    ["**Alice**", { bold: true }],
+    ["_Alice_", { italic: true }],
+    ["~~Alice~~", { strike: true }],
+    ["`Alice`", { code: true }],
+  ])("renders %s in a cell of a table with its style", (cell, style) => {
+    const markdown = ["| Name |", "| - |", `| ${cell} |`].join("\n");
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([
+      table([["Name"], [richText({ type: "text", text: "Alice", style })]]),
+    ]);
+  });
+
+  test("renders the text around a style in a cell of a table without it", () => {
+    const markdown = ["| Name |", "| - |", "| Hi **Alice**! |"].join("\n");
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([
+      table([
+        ["Name"],
+        [
+          richText(
+            { type: "text", text: "Hi " },
+            { type: "text", text: "Alice", style: { bold: true } },
+            { type: "text", text: "!" },
+          ),
+        ],
+      ]),
+    ]);
+  });
+
+  test("combines the nested styles of a cell of a table", () => {
+    const markdown = ["| Name |", "| - |", "| **A _B_ ~~`C`~~** |"].join("\n");
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([
+      table([
+        ["Name"],
+        [
+          richText(
+            { type: "text", text: "A ", style: { bold: true } },
+            { type: "text", text: "B", style: { bold: true, italic: true } },
+            { type: "text", text: " ", style: { bold: true } },
+            {
+              type: "text",
+              text: "C",
+              style: { bold: true, strike: true, code: true },
+            },
+          ),
+        ],
+      ]),
+    ]);
+  });
+
+  test("renders an entity written in a cell of a table as its character", () => {
+    const markdown = ["| A &amp; B |", "| - |", "| **A** &lt; B |"].join("\n");
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([
+      table([
+        ["A & B"],
+        [
+          richText(
+            { type: "text", text: "A", style: { bold: true } },
+            { type: "text", text: " < B" },
+          ),
+        ],
+      ]),
+    ]);
+  });
+
+  test("renders the code of a cell of a table as written", () => {
+    const markdown = ["| Code |", "| - |", "| `&amp; <b>` |"].join("\n");
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([
+      table([
+        ["Code"],
+        [richText({ type: "text", text: "&amp; <b>", style: { code: true } })],
+      ]),
+    ]);
+  });
+
+  test("renders a link in a cell of a table as a link", () => {
     const markdown = [
-      "| **bold** _italic_ | A & B |",
-      "| - | - |",
-      "| `code` ~~gone~~ | [docs](https://example.com) |",
+      "| Docs |",
+      "| - |",
+      "| See the [guide](https://example.com/a?b=1&amp;c=2) |",
     ].join("\n");
 
     const result = markdownToSlackBlocks(markdown);
 
     expect(result).toEqual([
       table([
-        ["bold italic", "A & B"],
-        ["code gone", "docs (https://example.com)"],
+        ["Docs"],
+        [
+          richText(
+            { type: "text", text: "See the " },
+            {
+              type: "link",
+              url: "https://example.com/a?b=1&c=2",
+              text: "guide",
+            },
+          ),
+        ],
       ]),
     ]);
   });
 
-  test("renders an entity written in a cell of a table as its character", () => {
-    const markdown = ["| A &amp; B |", "| - |", "| `&amp;` |"].join("\n");
+  test.each([
+    "**[guide](https://example.com)**",
+    "[**guide**](https://example.com)",
+  ])("renders %s in a cell of a table as a link in bold", (cell) => {
+    const markdown = ["| Docs |", "| - |", `| ${cell} |`].join("\n");
 
     const result = markdownToSlackBlocks(markdown);
 
-    expect(result).toEqual([table([["A & B"], ["&amp;"]])]);
+    expect(result).toEqual([
+      table([
+        ["Docs"],
+        [
+          richText({
+            type: "link",
+            url: "https://example.com",
+            text: "guide",
+            style: { bold: true },
+          }),
+        ],
+      ]),
+    ]);
+  });
+
+  test.each([
+    ["https://example.com", "https://example.com", "https://example.com"],
+    ["<https://example.com>", "https://example.com", "https://example.com"],
+    ["me@example.com", "mailto:me@example.com", "me@example.com"],
+    [
+      "![cat](https://example.com/cat.png)",
+      "https://example.com/cat.png",
+      "cat",
+    ],
+    [
+      "![](https://example.com/cat.png)",
+      "https://example.com/cat.png",
+      "https://example.com/cat.png",
+    ],
+    [
+      "[![cat](https://example.com/cat.png)](https://example.com)",
+      "https://example.com",
+      "cat",
+    ],
+  ])("renders %s in a cell of a table as a link", (cell, url, text) => {
+    const markdown = ["| Link |", "| - |", `| ${cell} |`].join("\n");
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([
+      table([["Link"], [richText({ type: "link", url, text })]]),
+    ]);
+  });
+
+  test.each([
+    ["[guide]()", "guide"],
+    ["[guide](/docs)", "guide (/docs)"],
+    ["[guide](#usage)", "guide (#usage)"],
+  ])(
+    "renders %s in a cell of a table as text, for Slack only links to a web or email address",
+    (cell, text) => {
+      const markdown = ["| Link |", "| - |", `| ${cell} |`].join("\n");
+
+      const result = markdownToSlackBlocks(markdown);
+
+      expect(result).toEqual([table([["Link"], [text]])]);
+    },
+  );
+
+  test("renders a <br> in a cell of a table as a line break", () => {
+    const markdown = ["| Steps |", "| - |", "| one<br>two<br/>three |"].join(
+      "\n",
+    );
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([
+      table([["Steps"], [richText({ type: "text", text: "one\ntwo\nthree" })]]),
+    ]);
+  });
+
+  test("renders the other HTML of a cell of a table as written", () => {
+    const markdown = ["| Name |", "| - |", "| <b>Alice</b> |"].join("\n");
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([table([["Name"], ["<b>Alice</b>"]])]);
   });
 
   test("aligns the columns of a table like the Markdown does", () => {
@@ -221,6 +398,27 @@ describe("Markdown to Slack blocks", () => {
       section(codeBlock(cell, "-".repeat(1000))),
       section(codeBlock(cell, cell)),
       section(codeBlock(cell)),
+    ]);
+  });
+
+  test("counts the text and the address of a link in the 10,000 characters of the tables", () => {
+    const url = "https://example.com";
+    const link = { type: "link", url, text: "b" };
+    const filler = "a".repeat(10_000 - 2 * (link.text.length + url.length));
+    const markdown = [
+      toMarkdownTable([[filler]]),
+      toMarkdownTable([[`[b](${url})`]]),
+      toMarkdownTable([[`[b](${url})`]]),
+      toMarkdownTable([["c"]]),
+    ].join("\n\n");
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([
+      table([[filler]]),
+      table([[richText(link)]]),
+      table([[richText(link)]]),
+      section(["```", "c", "-", "```"].join("\n")),
     ]);
   });
 
@@ -678,10 +876,21 @@ function image(image_url: string, alt_text: string) {
   return { type: "image", image_url, alt_text };
 }
 
-function table(rows: string[][]) {
+function table(rows: (string | object)[][]) {
   return {
     type: "table",
-    rows: rows.map((row) => row.map((text) => ({ type: "raw_text", text }))),
+    rows: rows.map((row) =>
+      row.map((cell) =>
+        typeof cell === "string" ? { type: "raw_text", text: cell } : cell,
+      ),
+    ),
+  };
+}
+
+function richText(...elements: object[]) {
+  return {
+    type: "rich_text",
+    elements: [{ type: "rich_text_section", elements }],
   };
 }
 

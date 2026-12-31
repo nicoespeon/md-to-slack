@@ -228,7 +228,7 @@ function escapeMrkdwn(text: string) {
 }
 
 // marked keeps a named entity as written, when it stands for a character.
-function decodeEntities(text: string) {
+export function decodeEntities(text: string) {
   return text
     .replaceAll("&lt;", "<")
     .replaceAll("&gt;", ">")
@@ -382,8 +382,4 @@ export function lexMarkdown(markdown: string) {
 
 export function renderMrkdwn(tokens: Token[]) {
   return marked.parser(tokens);
-}
-
-export function renderPlainText(inlineTokens: Token[]) {
-  return toPlainText(inlineTokens, new Parser());
 }
