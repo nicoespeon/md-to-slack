@@ -55,6 +55,7 @@ A few remarks though:
 - Images can't be displayed by mrkdwn either, so they are converted into a link to the image, labelled with its alt text
 - GitHub Flavored Markdown checkboxes are converted into an equivalent emoji (☐ or ☒)
 - Tables are not supported by mrkdwn either, so they are rendered as aligned text in a code block
+  - A code fence (` ``` `) written in a cell would close that code block, so an invisible character is inserted between its backticks
 
 ### 🧩 Block Kit output
 
