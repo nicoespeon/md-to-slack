@@ -108,6 +108,45 @@ describe("Markdown to Slack", () => {
       );
       expect(result).toBe("<http://www.example.com|This message is a link>");
     });
+
+    test.each([
+      {
+        url: "a link",
+        markdown: "[a](https://x.io/?a=1&b=2)",
+        expected: "<https://x.io/?a=1&amp;b=2|a>",
+      },
+      {
+        url: "a link written with the entity",
+        markdown: "[a](https://x.io/?a=1&amp;b=2)",
+        expected: "<https://x.io/?a=1&amp;b=2|a>",
+      },
+      {
+        url: "an autolink",
+        markdown: "<https://x.io/?a=1&b=2>",
+        expected: "<https://x.io/?a=1&amp;b=2>",
+      },
+      {
+        url: "an image",
+        markdown: "![a](https://x.io/a.png?a=1&b=2)",
+        expected: "<https://x.io/a.png?a=1&amp;b=2|a>",
+      },
+    ])("escapes the & in the URL of $url", ({ markdown, expected }) => {
+      const result = markdownToSlack(markdown);
+      expect(result).toBe(expected);
+    });
+
+    test.each([
+      { markdown: "[text]()", expected: "text" },
+      { markdown: "![alt]()", expected: "alt" },
+      { markdown: "[]()", expected: "" },
+      { markdown: "![]()", expected: "" },
+    ])(
+      "keeps only the text of $markdown, which has no URL",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
   });
 
   describe("converts paragraphs to Slack syntax", () => {
@@ -324,6 +363,22 @@ console.log(some);
       );
       expect(result).toBe("This is a sentence with some `inline *code*` in it");
     });
+
+    test.each([
+      { where: "alone", markdown: "`x\ny`", expected: "`x y`" },
+      { where: "in bold", markdown: "**a `x\ny` b**", expected: "*a `x y` b*" },
+      {
+        where: "in a quote",
+        markdown: "> a `x\n> y` b",
+        expected: "> a `x y` b",
+      },
+    ])(
+      "keeps inline code written over two lines on one line, $where",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
 
     test.each([
       {
@@ -595,8 +650,8 @@ x     | y   | z
 3. Third item`);
       expect(result).toBe(`1. First item
 2. Second item
-  1. Indented item
-  2. Indented item
+   1. Indented item
+   2. Indented item
 3. Third item`);
     });
 
@@ -614,7 +669,7 @@ x     | y   | z
    1. b
 2. c`);
       expect(result).toBe(`1. a
-  1. b
+   1. b
 2. c`);
     });
 
@@ -655,6 +710,86 @@ x     | y   | z
 ☐ Add delight to the experience when all tasks are complete :tada:`);
     });
 
+    test.each([
+      {
+        item: "an item",
+        markdown: "- item one\n  item two\n- b",
+        expected: "- item one\n  item two\n- b",
+      },
+      {
+        item: "a nested item",
+        markdown: "- a\n  - item one\n    item two\n- b",
+        expected: "- a\n  - item one\n    item two\n- b",
+      },
+      {
+        item: "an ordered item",
+        markdown: "1. item one\n   item two\n2. b",
+        expected: "1. item one\n   item two\n2. b",
+      },
+      {
+        item: "an ordered item with a wider number",
+        markdown: "10. item one\n    item two\n11. b",
+        expected: "10. item one\n    item two\n11. b",
+      },
+    ])(
+      "aligns the continuation line of $item under its text",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
+    test.each([
+      {
+        item: "an item",
+        markdown: "- item one  \n  item two",
+        expected: "- item one\n  item two",
+      },
+      {
+        item: "an ordered item",
+        markdown: "1. item one  \n   item two",
+        expected: "1. item one\n   item two",
+      },
+      {
+        item: "the bold text of an item",
+        markdown: "- **one  \n  two**",
+        expected: "- *one*\n  *two*",
+      },
+    ])(
+      "aligns the line after a hard line-break in $item under its text",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
+    test.each([
+      { list: "a list", markdown: "- - a", expected: "- - a" },
+      {
+        list: "a list in an ordered item",
+        markdown: "1. - a",
+        expected: "1. - a",
+      },
+      { list: "an ordered list", markdown: "- 1. a", expected: "- 1. a" },
+      { list: "lists", markdown: "- - - a", expected: "- - - a" },
+      {
+        list: "a list of 2 items, aligned,",
+        markdown: "- - a\n  - b\n- c",
+        expected: "- - a\n  - b\n- c",
+      },
+      {
+        list: "a list of 2 items, aligned in an ordered item,",
+        markdown: "1. - a\n   - b\n2. c",
+        expected: "1. - a\n   - b\n2. c",
+      },
+    ])(
+      "starts $list nested at the start of an item on the marker line",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
     test("indents the second paragraph of an item", () => {
       const result = markdownToSlack(`- a
 
@@ -686,9 +821,33 @@ code
 2. c`);
       expect(result).toBe(`1. a
 
-  b
+   b
 2. c`);
     });
+
+    test.each([
+      {
+        block: "a nested list",
+        markdown: "10. a\n    - b\n      - c\n11. d",
+        expected: "10. a\n    - b\n      - c\n11. d",
+      },
+      {
+        block: "a second paragraph",
+        markdown: "10. a\n\n    b\n    c\n11. d",
+        expected: "10. a\n\n    b\n    c\n11. d",
+      },
+      {
+        block: "a paragraph after a code block, which is not indented,",
+        markdown: "10. a\n    ```\n    code\n    ```\n    b\n11. c",
+        expected: "10. a\n```\ncode\n```\n    b\n11. c",
+      },
+    ])(
+      "aligns $block under the text of an ordered item with a wider number",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
 
     test("indents every line of the second paragraph of an item", () => {
       const result = markdownToSlack(`- a
@@ -838,6 +997,30 @@ x | y
 
 - b`);
     });
+
+    test.each([
+      {
+        item: "an item",
+        markdown: "- <div>x</div>\n  - a\n- b",
+        expected: "- <div>x</div>\n  - a\n- b",
+      },
+      {
+        item: "a nested item",
+        markdown: "- a\n  - <div>x</div>\n    - b\n- c",
+        expected: "- a\n  - <div>x</div>\n    - b\n- c",
+      },
+      {
+        item: "an ordered item",
+        markdown: "1. <div>x</div>\n   - a\n2. b",
+        expected: "1. <div>x</div>\n   - a\n2. b",
+      },
+    ])(
+      "keeps the lines of an HTML block inside $item",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
 
     test("keeps a block on its own line when it directly follows a list", () => {
       const result = markdownToSlack(`- a
