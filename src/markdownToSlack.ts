@@ -110,7 +110,8 @@ const renderer = {
         return `${Number(token.start) + i}. `;
       }
 
-      const bullet = item.task ? (item.checked ? "☒" : "☐") : "-";
+      // Slack has no list syntax: it would display a dash as written.
+      const bullet = item.task ? (item.checked ? "☒" : "☐") : "•";
       return `${bullet} `;
     };
 
