@@ -76,15 +76,13 @@ const renderer = {
             const isBeforeNestedList = itemTokens[i + 1]?.type === "list";
             return isBeforeNestedList ? "" : t.raw;
           } else if (t.type === "list") {
+            const nestedList = alignUnderMarker(parseBlock(t), markerIndent);
             return continuesMarkerLine
-              ? indentContinuationLines(parseBlock(t), markerIndent)
-              : `\n${indent(parseBlock(t))}`;
+              ? nestedList
+              : `\n${markerIndent}${nestedList}`;
           } else if (t.type === "html") {
             // An HTML block renders its own line breaks.
-            return indentContinuationLines(
-              this.parser.parse([t]),
-              markerIndent,
-            );
+            return alignUnderMarker(this.parser.parse([t]), markerIndent);
           }
 
           const isParagraph = t.type === "paragraph" || t.type === "text";
@@ -96,13 +94,13 @@ const renderer = {
               : parseBlock(t);
 
           if (continuesMarkerLine) {
-            return isParagraph
-              ? indentContinuationLines(block, markerIndent)
-              : block;
+            return isParagraph ? alignUnderMarker(block, markerIndent) : block;
           }
 
-          const indented = isParagraph ? indent(block) : block;
-          return previous.type === "space" ? indented : `\n${indented}`;
+          const ownLines = isParagraph
+            ? `${markerIndent}${alignUnderMarker(block, markerIndent)}`
+            : block;
+          return previous.type === "space" ? ownLines : `\n${ownLines}`;
         })
         .join("");
     };
@@ -280,27 +278,19 @@ function onOneLine(text: string) {
   return text.replaceAll("\n", " ");
 }
 
-function indent(text: string) {
-  return indentFromLine(0, text, "  ");
-}
-
 // The first line follows the marker, the next ones align under it.
-function indentContinuationLines(text: string, markerIndent: string) {
-  return indentFromLine(1, text, markerIndent);
-}
-
-function indentFromLine(firstLine: number, text: string, indentation: string) {
+function alignUnderMarker(text: string, markerIndent: string) {
   return text
     .split("\n")
     .reduce<{ lines: string[]; isInCode: boolean }>(
       ({ lines, isInCode }, line, i) => {
         // Indenting a code block would add spaces to the code itself.
         const isCode = isInCode || line.startsWith("```");
-        const isIndented = !isCode && line !== "" && i >= firstLine;
+        const isIndented = !isCode && line !== "" && i > 0;
         // A fence can open on a marker's line, when code starts an item.
         const isFence = line.split("```").length === 2;
         return {
-          lines: [...lines, isIndented ? `${indentation}${line}` : line],
+          lines: [...lines, isIndented ? `${markerIndent}${line}` : line],
           isInCode: isFence ? !isInCode : isInCode,
         };
       },

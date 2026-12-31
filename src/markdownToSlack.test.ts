@@ -584,8 +584,8 @@ x     | y   | z
 3. Third item`);
       expect(result).toBe(`1. First item
 2. Second item
-  1. Indented item
-  2. Indented item
+   1. Indented item
+   2. Indented item
 3. Third item`);
     });
 
@@ -603,7 +603,7 @@ x     | y   | z
    1. b
 2. c`);
       expect(result).toBe(`1. a
-  1. b
+   1. b
 2. c`);
     });
 
@@ -731,9 +731,33 @@ code
 2. c`);
       expect(result).toBe(`1. a
 
-  b
+   b
 2. c`);
     });
+
+    test.each([
+      {
+        block: "a nested list",
+        markdown: "10. a\n    - b\n      - c\n11. d",
+        expected: "10. a\n    - b\n      - c\n11. d",
+      },
+      {
+        block: "a second paragraph",
+        markdown: "10. a\n\n    b\n    c\n11. d",
+        expected: "10. a\n\n    b\n    c\n11. d",
+      },
+      {
+        block: "a paragraph after a code block, which is not indented,",
+        markdown: "10. a\n    ```\n    code\n    ```\n    b\n11. c",
+        expected: "10. a\n```\ncode\n```\n    b\n11. c",
+      },
+    ])(
+      "aligns $block under the text of an ordered item with a wider number",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
 
     test("indents every line of the second paragraph of an item", () => {
       const result = markdownToSlack(`- a
