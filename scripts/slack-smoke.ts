@@ -430,6 +430,20 @@ const cases: SmokeCase[] = [
       ].join("\n\n"),
     ),
   },
+  {
+    name: "text: hard line breaks",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "plain one  \nplain two",
+        "**bold one  \nbold two**",
+        "_italic one  \nitalic two_",
+        "~~struck one  \nstruck two~~",
+        "[link one  \nlink two](https://example.com)",
+        "- item one  \n  item two",
+      ].join("\n\n"),
+    ),
+  },
 ];
 
 type SmokeCase = {

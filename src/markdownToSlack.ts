@@ -44,7 +44,7 @@ const renderer = {
     // Since marked 18, a blank line after a heading is its own space token.
     const isFollowedByBlankLine = !token.raw.endsWith("\n");
     const text = this.parser.parseInline(unwrapBold(token.tokens));
-    const boldText = text ? `*${text}*` : "";
+    const boldText = markEachLine(text, "*");
     return isFollowedByBlankLine ? boldText : `${boldText}\n\n`;
   },
 
@@ -168,12 +168,12 @@ const renderer = {
 
   strong(token) {
     const text = this.parser.parseInline(token.tokens);
-    return `*${text}*`;
+    return markEachLine(text, "*");
   },
 
   em(token) {
     const text = this.parser.parseInline(token.tokens);
-    return `_${text}_`;
+    return markEachLine(text, "_");
   },
 
   codespan(token) {
@@ -181,16 +181,18 @@ const renderer = {
   },
 
   br() {
-    return "";
+    return "\n";
   },
 
   del(token) {
     const text = this.parser.parseInline(token.tokens);
-    return `~${text}~`;
+    return markEachLine(text, "~");
   },
 
   link(token) {
-    const text = this.parser.parseInline(unwrapLinksAndImages(token.tokens));
+    const text = onOneLine(
+      this.parser.parseInline(unwrapLinksAndImages(token.tokens)),
+    );
     const url = cleanUrl(token.href);
 
     return url === text || url === `mailto:${text}` || !text
@@ -201,7 +203,9 @@ const renderer = {
   image(token) {
     // mrkdwn can't display images, so we link to them. Use Slack Block Kit to show them.
     const url = cleanUrl(token.href);
-    const altText = this.parser.parseInline(unwrapLinksAndImages(token.tokens));
+    const altText = onOneLine(
+      this.parser.parseInline(unwrapLinksAndImages(token.tokens)),
+    );
 
     return altText ? `<${url}|${altText}>` : `<${url}>`;
   },
@@ -247,6 +251,19 @@ function quoteEveryLine(text: string) {
 // Slack doesn't render bold nested in bold.
 function unwrapBold(tokens: Token[]) {
   return unwrap(tokens, ["strong"]);
+}
+
+// Slack doesn't continue formatting on the next line.
+function markEachLine(text: string, marker: string) {
+  return text
+    .split("\n")
+    .map((line) => (line ? `${marker}${line}${marker}` : line))
+    .join("\n");
+}
+
+// Slack doesn't continue a link on the next line.
+function onOneLine(text: string) {
+  return text.replaceAll("\n", " ");
 }
 
 function indent(text: string) {
