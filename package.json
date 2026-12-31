@@ -29,6 +29,7 @@
     "format": "prettier .",
     "lint": "eslint . --max-warnings 0",
     "prepare": "husky",
+    "smoke:slack": "tsup scripts/slack-smoke.ts --format esm --out-dir node_modules/.cache/slack-smoke --silent && node --env-file-if-exists=.env node_modules/.cache/slack-smoke/slack-smoke.js",
     "test": "vitest --dir src",
     "tsc": "tsc"
   },
