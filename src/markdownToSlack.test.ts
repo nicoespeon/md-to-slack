@@ -201,12 +201,12 @@ console.log(some);
 \`\`\``);
     });
 
-    test("supports ``` with code lang", () => {
+    test("drops the language of a code block, which Slack displays as code", () => {
       const result = markdownToSlack(`\`\`\`js
 const some = "code";
 console.log(some);
 \`\`\``);
-      expect(result).toBe(`\`\`\`js
+      expect(result).toBe(`\`\`\`
 const some = "code";
 console.log(some);
 \`\`\``);

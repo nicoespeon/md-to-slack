@@ -20,7 +20,8 @@ const renderer = {
 
   code(token) {
     const text = token.text.replace(/\n$/, "");
-    const codeBlock = `\`\`\`${token.lang ?? ""}\n${text}\n\`\`\``;
+    // No language on the fence: Slack displays it as a line of code.
+    const codeBlock = `\`\`\`\n${text}\n\`\`\``;
     return endLineIfDirectlyFollowed(token, codeBlock);
   },
 
