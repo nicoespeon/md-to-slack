@@ -134,6 +134,19 @@ describe("Markdown to Slack", () => {
       const result = markdownToSlack(markdown);
       expect(result).toBe(expected);
     });
+
+    test.each([
+      { markdown: "[text]()", expected: "text" },
+      { markdown: "![alt]()", expected: "alt" },
+      { markdown: "[]()", expected: "" },
+      { markdown: "![]()", expected: "" },
+    ])(
+      "keeps only the text of $markdown, which has no URL",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
   });
 
   describe("converts paragraphs to Slack syntax", () => {

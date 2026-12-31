@@ -195,6 +195,9 @@ const renderer = {
       this.parser.parseInline(unwrapLinksAndImages(token.tokens)),
     );
     const url = toMrkdwnUrl(token.href);
+    if (!url) {
+      return text;
+    }
 
     return url === text || url === `mailto:${text}` || !text
       ? `<${url}>`
@@ -207,6 +210,9 @@ const renderer = {
     const altText = onOneLine(
       this.parser.parseInline(unwrapLinksAndImages(token.tokens)),
     );
+    if (!url) {
+      return altText;
+    }
 
     return altText ? `<${url}|${altText}>` : `<${url}>`;
   },
