@@ -206,8 +206,8 @@ function splitBlock({ token, mrkdwn }: MarkdownBlock) {
 const CODE_FENCE = "```";
 
 function splitCodeBlock(codeBlock: string) {
-  const [openingFence, ...codeLines] = codeBlock.split("\n").slice(0, -1);
-  const fence = (code: string) => [openingFence, code, CODE_FENCE].join("\n");
+  const codeLines = codeBlock.split("\n").slice(1, -1);
+  const fence = (code: string) => [CODE_FENCE, code, CODE_FENCE].join("\n");
   const maxCodeLength = MAX_SECTION_TEXT_LENGTH - fence("").length;
 
   return splitOnLines(codeLines, maxCodeLength).map(fence);

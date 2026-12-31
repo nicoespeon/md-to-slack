@@ -58,7 +58,7 @@ describe("Markdown to Slack blocks", () => {
       "",
       "> quote",
       "",
-      "```js",
+      "```",
       "const a = 1;",
       "",
       "const b = 2;",
@@ -511,15 +511,15 @@ describe("Markdown to Slack blocks", () => {
       ]);
     });
 
-    test("splits a code block that is too long into code blocks of the same language", () => {
+    test("splits a code block that is too long into code blocks, without its language", () => {
       const firstLine = "a".repeat(1500);
-      const secondLine = "b".repeat(1489);
+      const secondLine = "b".repeat(1491);
       const thirdLine = "c".repeat(1000);
       const codeBlock = (...lines: string[]) =>
-        ["```js", ...lines, "```"].join("\n");
+        ["```", ...lines, "```"].join("\n");
 
       const result = markdownToSlackBlocks(
-        codeBlock(firstLine, secondLine, thirdLine),
+        ["```js", firstLine, secondLine, thirdLine, "```"].join("\n"),
       );
 
       expect(result).toEqual([
@@ -629,7 +629,7 @@ describe("Markdown to Slack blocks", () => {
       const sectionLengths = result.flatMap((block) =>
         block.type === "section" ? [block.text.text.length] : [],
       );
-      expect(sectionLengths).toEqual([2401, 1200, 2010, 2010, 3000, 500, 11]);
+      expect(sectionLengths).toEqual([2401, 1200, 2008, 2008, 3000, 500, 11]);
     });
   });
 });
