@@ -35,11 +35,13 @@ const renderer = {
   },
 
   html(token) {
-    return token.text
+    const html = token.text
       .replace(/<br\s*\/{0,1}>/g, "\n")
       .replace(/<\/{0,1}del>/g, "~")
       .replace(/<\/{0,1}s>/g, "~")
       .replace(/<\/{0,1}strike>/g, "~");
+    // Slack would read a tag like `<!channel>` as a mention.
+    return escapeMrkdwn(html);
   },
 
   heading(token) {
