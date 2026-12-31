@@ -1,6 +1,6 @@
 # Markdown to Slack
 
-> Converts Markdown into a Slack mrkdwn string or Block Kit blocks.
+> Converts Markdown to Slack-compatible text.
 
 <br>
 <div align="center">
@@ -32,7 +32,11 @@ const slackText = markdownToSlack("Hello **World**! How are you _today_?");
 
 ### 🧭 Which function should I use?
 
-Both take a Markdown string. They differ in what they return:
+Use `markdownToSlackBlocks()` to post a message that shows real tables, images, headers and dividers.
+
+Use `markdownToSlack()` when you need a string: it works wherever Slack takes mrkdwn, like the `text` of a `section` block.
+
+Both take a Markdown string. Here is how they differ:
 
 |                  | `markdownToSlack()`          | `markdownToSlackBlocks()`    |
 | ---------------- | ---------------------------- | ---------------------------- |
@@ -41,9 +45,6 @@ Both take a Markdown string. They differ in what they return:
 | Images           | Link to the image            | `image` block                |
 | Headings         | Bold text                    | `header` block               |
 | Horizontal rules | Left as written              | `divider` block              |
-
-- Use `markdownToSlackBlocks()` to post a message that shows real tables, images, headers and dividers.
-- Use `markdownToSlack()` when you need a string: it works wherever Slack takes mrkdwn, like the `text` of a `section` block.
 
 ### 💬 mrkdwn output
 

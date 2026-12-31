@@ -1,7 +1,7 @@
 {
   "name": "md-to-slack",
   "version": "1.2.0",
-  "description": "Converts Markdown into a Slack mrkdwn string or Block Kit blocks",
+  "description": "Converts Markdown to Slack-compatible text",
   "keywords": [
     "markdown",
     "slack",
