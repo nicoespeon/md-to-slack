@@ -310,6 +310,19 @@ function unwrap(tokens: Token[], types: Token["type"][]): Token[] {
 
 marked.use({ renderer });
 
+/**
+ * Converts Markdown into a mrkdwn string, to use wherever Slack takes mrkdwn.
+ *
+ * What mrkdwn can't render is converted to the closest equivalent: headings
+ * in bold, images as links, tables as aligned text in a code block.
+ *
+ * The string is not split: keeping it within the limit of the Slack field
+ * you send it to is left to you.
+ *
+ * @example
+ * markdownToSlack("Hello **World**!");
+ * // => "Hello *World*!"
+ */
 export function markdownToSlack(markdown: string): string {
   return marked
     .parse(markdown, {
