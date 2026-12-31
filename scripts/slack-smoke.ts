@@ -531,6 +531,23 @@ const cases: SmokeCase[] = [
       ].join("\n\n"),
     ),
   },
+  {
+    name: "text: small leftovers",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "text <br> more",
+        "**bold <br> more**",
+        "- item <br> more",
+        "| Link |\n| - |\n| [link]() |\n| [docs](https://example.com) |",
+      ].join("\n\n"),
+    ),
+  },
+  {
+    name: "blocks: br in a header",
+    expected: "accepted",
+    payload: blocksFrom("# Title<br>more\n\nParagraph after the header"),
+  },
 ];
 
 type SmokeCase = {
