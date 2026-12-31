@@ -183,7 +183,7 @@ const renderer = {
   },
 
   br() {
-    return "";
+    return "\n";
   },
 
   del(token) {

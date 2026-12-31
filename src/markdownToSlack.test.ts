@@ -152,6 +152,11 @@ Hello world!`);
       const result = markdownToSlack("Hello<br />world<br />!");
       expect(result).toBe("Hello\nworld\n!");
     });
+
+    test("keeps a hard line-break", () => {
+      const result = markdownToSlack("Hello  \nworld!");
+      expect(result).toBe("Hello\nworld!");
+    });
   });
 
   describe("converts blockquotes to Slack syntax", () => {
