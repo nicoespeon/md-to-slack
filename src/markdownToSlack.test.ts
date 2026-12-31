@@ -157,6 +157,51 @@ Hello world!`);
       const result = markdownToSlack("Hello  \nworld!");
       expect(result).toBe("Hello\nworld!");
     });
+
+    // Slack doesn't continue formatting on the next line.
+    test.each([
+      {
+        formatting: "bold",
+        markdown: "**one  \ntwo**",
+        expected: "*one*\n*two*",
+      },
+      {
+        formatting: "italic",
+        markdown: "_one  \ntwo_",
+        expected: "_one_\n_two_",
+      },
+      {
+        formatting: "strikethrough",
+        markdown: "~~one  \ntwo~~",
+        expected: "~one~\n~two~",
+      },
+      {
+        formatting: "bold around an italic",
+        markdown: "**a _one  \ntwo_ b**",
+        expected: "*a _one_*\n*_two_ b*",
+      },
+      {
+        formatting: "heading with a <br>",
+        markdown: "# one<br>two",
+        expected: "*one*\n*two*",
+      },
+      {
+        formatting: "bold with a <br>",
+        markdown: "**one<br>two**",
+        expected: "*one*\n*two*",
+      },
+    ])(
+      "marks each line of a $formatting split by a line-break",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
+    test("replaces a hard line-break with a space in a link text", () => {
+      const result = markdownToSlack("[one  \ntwo](https://example.com)");
+      expect(result).toBe("<https://example.com|one two>");
+    });
   });
 
   describe("converts blockquotes to Slack syntax", () => {
