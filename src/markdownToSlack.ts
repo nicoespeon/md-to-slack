@@ -64,18 +64,25 @@ const renderer = {
      */
     const parseItemContent = (
       itemTokens: (typeof token.items)[0]["tokens"],
+      markerIndent: string,
     ) => {
       // Process text tokens' inline children for proper formatting
       return itemTokens
         .map((t, i) => {
+          const previous = itemTokens[i - 1];
+          const continuesMarkerLine = !previous || previous.type === "checkbox";
+
           if (t.type === "space") {
             const isBeforeNestedList = itemTokens[i + 1]?.type === "list";
             return isBeforeNestedList ? "" : t.raw;
           } else if (t.type === "list") {
-            return `\n${indent(parseBlock(t))}`;
+            const nestedList = alignUnderMarker(parseBlock(t), markerIndent);
+            return continuesMarkerLine
+              ? nestedList
+              : `\n${markerIndent}${nestedList}`;
           } else if (t.type === "html") {
             // An HTML block renders its own line breaks.
-            return this.parser.parse([t]);
+            return alignUnderMarker(this.parser.parse([t]), markerIndent);
           }
 
           const isParagraph = t.type === "paragraph" || t.type === "text";
@@ -86,27 +93,32 @@ const renderer = {
               ? this.parser.parseInline(t.tokens)
               : parseBlock(t);
 
-          const previous = itemTokens[i - 1];
-          const continuesMarkerLine = !previous || previous.type === "checkbox";
           if (continuesMarkerLine) {
-            return block;
+            return isParagraph ? alignUnderMarker(block, markerIndent) : block;
           }
 
-          const indented = isParagraph ? indent(block) : block;
-          return previous.type === "space" ? indented : `\n${indented}`;
+          const ownLines = isParagraph
+            ? `${markerIndent}${alignUnderMarker(block, markerIndent)}`
+            : block;
+          return previous.type === "space" ? ownLines : `\n${ownLines}`;
         })
         .join("");
     };
 
-    const items = token.ordered
-      ? token.items.map(
-          (item, i) =>
-            `${Number(token.start) + i}. ${parseItemContent(item.tokens)}`,
-        )
-      : token.items.map((item) => {
-          const marker = item.task ? (item.checked ? "☒" : "☐") : "-";
-          return `${marker} ${parseItemContent(item.tokens)}`;
-        });
+    const markerOf = (item: (typeof token.items)[0], i: number) => {
+      if (token.ordered) {
+        return `${Number(token.start) + i}. `;
+      }
+
+      const bullet = item.task ? (item.checked ? "☒" : "☐") : "-";
+      return `${bullet} `;
+    };
+
+    const items = token.items.map((item, i) => {
+      const marker = markerOf(item, i);
+      const markerIndent = " ".repeat(marker.length);
+      return `${marker}${parseItemContent(item.tokens, markerIndent)}`;
+    });
 
     return endLineIfDirectlyFollowed(token, items.join("\n"));
   },
@@ -148,7 +160,7 @@ const renderer = {
     // Escaped after padding: Slack displays an entity as a single character.
     const lines = [header, separator, ...body].map(escapeMrkdwn);
 
-    const codeBlock = ["```", ...lines, "```"].join("\n");
+    const codeBlock = ["```", ...lines.map(breakCodeFences), "```"].join("\n");
 
     // No blank line after the table: keep the next block off the fence line.
     return endLineIfDirectlyFollowed(token, codeBlock);
@@ -273,18 +285,19 @@ function onOneLine(text: string) {
   return text.replaceAll("\n", " ");
 }
 
-function indent(text: string) {
+// The first line follows the marker, the next ones align under it.
+function alignUnderMarker(text: string, markerIndent: string) {
   return text
     .split("\n")
     .reduce<{ lines: string[]; isInCode: boolean }>(
-      ({ lines, isInCode }, line) => {
+      ({ lines, isInCode }, line, i) => {
         // Indenting a code block would add spaces to the code itself.
         const isCode = isInCode || line.startsWith("```");
-        const isIndented = !isCode && line !== "";
+        const isIndented = !isCode && line !== "" && i > 0;
         // A fence can open on a marker's line, when code starts an item.
         const isFence = line.split("```").length === 2;
         return {
-          lines: [...lines, isIndented ? `  ${line}` : line],
+          lines: [...lines, isIndented ? `${markerIndent}${line}` : line],
           isInCode: isFence ? !isInCode : isInCode,
         };
       },
@@ -307,6 +320,11 @@ function pad(text: string, width: number, alignment: ColumnAlignment) {
 }
 
 type ColumnAlignment = Tokens.Table["align"][number];
+
+// 3 backticks in a cell would close the code block the table is drawn in.
+function breakCodeFences(line: string) {
+  return line.replace(/``(?=`)/g, "``\u200b");
+}
 
 function toPlainText(tokens: Token[], parser: Parser) {
   const plainTextRenderer: TextRenderer = Object.assign(new TextRenderer(), {

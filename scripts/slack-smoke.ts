@@ -325,6 +325,17 @@ const cases: SmokeCase[] = [
     ),
   },
   {
+    name: "blocks: leftovers",
+    expected: "accepted",
+    payload: blocksFrom(
+      [
+        "Header on  \ntwo lines\n===\nText right after the header",
+        `# ![Logo](${IMAGE_URL})`,
+        `${"a".repeat(2998)}& the entity straddles the cut`,
+      ].join("\n\n"),
+    ),
+  },
+  {
     name: "message: 50 blocks",
     expected: "accepted",
     payload: blocksFrom(
@@ -354,6 +365,15 @@ const cases: SmokeCase[] = [
     ),
   },
   {
+    name: "text: table with a fence in a cell",
+    expected: "accepted",
+    payload: textFrom(
+      ["| Syntax | Meaning |", "| - | - |", "| `` ``` `` | code fence |"].join(
+        "\n",
+      ),
+    ),
+  },
+  {
     name: "text: list items with several blocks",
     expected: "accepted",
     payload: textFrom(
@@ -368,6 +388,35 @@ const cases: SmokeCase[] = [
         "  - nested",
         "- [ ] todo",
         "- [x] done",
+      ].join("\n"),
+    ),
+  },
+  {
+    name: "text: list leftovers",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "- item with",
+        "  a continuation line",
+        "  - nested item with",
+        "    a continuation line",
+        "- - nested list on the marker line",
+        "  - second nested item",
+        "- <div>html block</div>",
+        "  - nested list after html",
+        "",
+        "1. ordered item with",
+        "   a continuation line",
+        "   - nested item",
+        "",
+        "   second paragraph",
+        "",
+        "- item with a hard break  ",
+        "  after the break",
+        "",
+        "10. item ten with a hard break  ",
+        "    after the break",
+        "    - nested item",
       ].join("\n"),
     ),
   },
