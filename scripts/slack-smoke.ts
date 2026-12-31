@@ -506,6 +506,18 @@ const cases: SmokeCase[] = [
     ),
   },
   {
+    name: "blocks: long line with a link and a word at the cut",
+    expected: "accepted",
+    payload: blocksFrom(
+      [
+        "word ".repeat(598),
+        "[a link at the first cut](https://example.com) ",
+        "word ".repeat(590),
+        "aLongWordAtTheSecondCutXYZ end",
+      ].join(""),
+    ),
+  },
+  {
     name: "text: hard line breaks",
     expected: "accepted",
     payload: textFrom(
