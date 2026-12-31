@@ -17,8 +17,28 @@ describe("Markdown to Slack", () => {
     { markdown: "2 &gt; 1", expected: "2 &gt; 1" },
     { markdown: "say &quot;hi&quot;", expected: 'say "hi"' },
     { markdown: "write &amp;lt; for <", expected: "write &amp;lt; for &lt;" },
+    { markdown: "&copy; 2026", expected: "© 2026" },
+    { markdown: "a&nbsp;b", expected: "a\u00a0b" },
+    { markdown: "it&#39;s &#x27;ok&#x27;", expected: "it's 'ok'" },
+    { markdown: "&#38; &#60;b&#62;", expected: "&amp; &lt;b&gt;" },
+    {
+      markdown: "write &#38;copy; for ©",
+      expected: "write &amp;copy; for ©",
+    },
   ])(
     "keeps an entity written in the Markdown as a single character: $markdown",
+    ({ markdown, expected }) => {
+      const result = markdownToSlack(markdown);
+      expect(result).toBe(expected);
+    },
+  );
+
+  test.each([
+    { markdown: "&foo;", expected: "&amp;foo;" },
+    { markdown: "&copy 2026", expected: "&amp;copy 2026" },
+    { markdown: "a & b", expected: "a &amp; b" },
+  ])(
+    "keeps as written what is not an entity: $markdown",
     ({ markdown, expected }) => {
       const result = markdownToSlack(markdown);
       expect(result).toBe(expected);
@@ -118,6 +138,11 @@ describe("Markdown to Slack", () => {
       {
         url: "a link written with the entity",
         markdown: "[a](https://x.io/?a=1&amp;b=2)",
+        expected: "<https://x.io/?a=1&amp;b=2|a>",
+      },
+      {
+        url: "a link written with the numeric entity",
+        markdown: "[a](https://x.io/?a=1&#38;b=2)",
         expected: "<https://x.io/?a=1&amp;b=2|a>",
       },
       {

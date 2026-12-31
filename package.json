@@ -37,6 +37,7 @@
     "*": "prettier --ignore-unknown --write"
   },
   "dependencies": {
+    "entities": "9.0.0",
     "marked": "^18.2.0"
   },
   "devDependencies": {
