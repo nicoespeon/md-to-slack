@@ -336,6 +336,30 @@ const cases: SmokeCase[] = [
     ),
   },
   {
+    name: "blocks: table with rich cells",
+    expected: "accepted",
+    payload: blocksFrom(
+      [
+        "| Cell | Content |",
+        "| - | - |",
+        "| plain | Alice |",
+        "| bold | **Alice** |",
+        "| italic | _Alice_ |",
+        "| strikethrough | ~~Alice~~ |",
+        "| code | `&amp; <b>` |",
+        "| link | see the [guide](https://example.com/a?b=1&c=2) |",
+        "| bold link | [**guide**](https://example.com) |",
+        "| bold and italic | ***Alice*** |",
+        `| image | ![Logo](${IMAGE_URL}) |`,
+        "| characters | **a** & b < c > d |",
+        "| line break | one<br>**two** |",
+        "| email | me@example.com |",
+        "| relative link | [guide](/docs) |",
+        "| empty | |",
+      ].join("\n"),
+    ),
+  },
+  {
     name: "message: 50 blocks",
     expected: "accepted",
     payload: blocksFrom(
