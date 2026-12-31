@@ -116,7 +116,7 @@ A few remarks:
 
 - Only top-level elements become blocks. A table or an image nested in a list or a quote is rendered as mrkdwn.
 - `###` headings and deeper are rendered in bold, so your message keeps two levels of titles.
-- Table cells are plain text for now: formatting is dropped and links are written `text (url)`. See [#91](https://github.com/nicoespeon/md-to-slack/issues/91).
+- The cells of a `table` block keep their bold, italic, strikethrough, inline code and links. An image in a cell is a link to the image. A link that is not a web or email address is written `text (url)`.
 - Any other image is rendered as a link: `.png`, `.jpg`, `.jpeg` and `.gif` are the formats Slack displays.
 
 #### Slack limits

@@ -1,9 +1,9 @@
 import { Token, Tokens } from "marked";
 import {
   cleanUrl,
+  decodeEntities,
   lexMarkdown,
   renderMrkdwn,
-  renderPlainText,
 } from "./markdownToSlack.js";
 
 /**
@@ -64,8 +64,7 @@ function toImageBlock(inlineTokens: Token[]): ImageBlock | undefined {
     return undefined;
   }
 
-  // marked leaves the entities of a URL as written: fine in mrkdwn, not here.
-  const url = cleanUrl(image.href.replaceAll("&amp;", "&"));
+  const url = toUrl(image.href);
   const isAcceptedBySlack =
     IMAGE_URL_DISPLAYED_BY_SLACK.test(url) &&
     url.length <= MAX_IMAGE_URL_LENGTH;
@@ -137,7 +136,7 @@ function toTableBlock(
   precedingBlocks: SlackBlock[],
 ): TableBlock | undefined {
   const rows = [token.header, ...token.rows].map((row) =>
-    row.map((cell) => toRawText(renderPlainText(cell.tokens))),
+    row.map((cell) => toTableCell(cell.tokens)),
   );
   const hasAlignedColumn = token.align.some((align) => align !== null);
   const table: TableBlock = hasAlignedColumn
@@ -162,12 +161,148 @@ function toTableBlock(
 function countTableText(blocks: SlackBlock[]) {
   return blocks
     .flatMap((block) => (block.type === "table" ? block.rows.flat() : []))
-    .reduce((length, cell) => length + cell.text.length, 0);
+    .reduce((length, cell) => length + countCellText(cell), 0);
+}
+
+function countCellText(cell: TableCell) {
+  return cell.type === "raw_text"
+    ? cell.text.length
+    : cell.elements
+        .flatMap((section) => section.elements)
+        .reduce((length, element) => length + countElementText(element), 0);
+}
+
+// Slack doesn't say if the address of a link counts: assume it does.
+function countElementText(element: RichTextElement) {
+  return element.type === "link"
+    ? element.text.length + element.url.length
+    : element.text.length;
+}
+
+function toTableCell(inlineTokens: Token[]): TableCell {
+  const spans = mergeSameFormat(
+    toSpans(inlineTokens, { style: {}, url: undefined }),
+  );
+  const isPlainText = spans.every(
+    ({ text, style, url }) => !url && !hasStyle(style) && !text.includes("\n"),
+  );
+
+  return isPlainText
+    ? toRawText(spans.map(({ text }) => text).join(""))
+    : {
+        type: "rich_text",
+        elements: [
+          { type: "rich_text_section", elements: spans.map(toRichTextElement) },
+        ],
+      };
 }
 
 function toRawText(text: string): RawText {
   // Slack needs at least 1 character in a cell.
   return { type: "raw_text", text: text || " " };
+}
+
+type Format = { style: RichTextStyle; url: string | undefined };
+
+type Span = Format & { text: string };
+
+function toSpans(tokens: Token[], format: Format): Span[] {
+  const { style } = format;
+
+  return tokens.flatMap((token) => {
+    if (isLink(token) || isImage(token)) {
+      return toLinkSpans(token, format);
+    }
+
+    if (isCodespan(token)) {
+      return [{ ...format, text: token.text, style: { ...style, code: true } }];
+    }
+
+    if ("tokens" in token && token.tokens) {
+      const tokenStyle = STYLE_OF_TOKEN.get(token.type);
+      return toSpans(
+        token.tokens,
+        tokenStyle
+          ? { ...format, style: { ...style, [tokenStyle]: true } }
+          : format,
+      );
+    }
+
+    if (token.type === "html") {
+      return [
+        { ...format, text: LINE_BREAK_TAG.test(token.raw) ? "\n" : token.raw },
+      ];
+    }
+
+    return "text" in token && typeof token.text === "string"
+      ? [{ ...format, text: decodeEntities(token.text) }]
+      : [];
+  });
+}
+
+const LINE_BREAK_TAG = /^<br\s*\/?>$/i;
+
+function toLinkSpans(link: Tokens.Link | Tokens.Image, format: Format): Span[] {
+  const url = toUrl(link.href);
+  // Slack can't nest links: the outer one wins, like in mrkdwn.
+  if (format.url || !url) {
+    return toSpans(link.tokens, format);
+  }
+
+  if (!URL_LINKED_BY_SLACK.test(url)) {
+    return [...toSpans(link.tokens, format), { ...format, text: ` (${url})` }];
+  }
+
+  const spans = toSpans(link.tokens, { ...format, url });
+  return spans.length > 0 ? spans : [{ ...format, url, text: url }];
+}
+
+// Assumed: Slack could reject the message for a link it can't follow.
+const URL_LINKED_BY_SLACK = /^(?:https?:\/\/|mailto:)/i;
+
+function toUrl(href: string) {
+  // marked leaves the entities of a URL as written: fine in mrkdwn, not here.
+  return cleanUrl(href.replaceAll("&amp;", "&"));
+}
+
+function isLink(token: Token): token is Tokens.Link {
+  return token.type === "link";
+}
+
+const STYLE_OF_TOKEN = new Map<string, keyof RichTextStyle>([
+  ["strong", "bold"],
+  ["em", "italic"],
+  ["del", "strike"],
+]);
+
+function isCodespan(token: Token): token is Tokens.Codespan {
+  return token.type === "codespan";
+}
+
+function mergeSameFormat(spans: Span[]) {
+  return spans.reduce<Span[]>((merged, span) => {
+    const last = merged.at(-1);
+    return last && last.url === span.url && hasSameStyle(last.style, span.style)
+      ? [...merged.slice(0, -1), { ...last, text: last.text + span.text }]
+      : [...merged, span];
+  }, []);
+}
+
+const STYLES: (keyof RichTextStyle)[] = ["bold", "italic", "strike", "code"];
+
+function hasSameStyle(a: RichTextStyle, b: RichTextStyle) {
+  return STYLES.every((name) => a[name] === b[name]);
+}
+
+function hasStyle(style: RichTextStyle) {
+  return STYLES.some((name) => style[name]);
+}
+
+function toRichTextElement({ text, style, url }: Span): RichTextElement {
+  const element: RichTextElement = url
+    ? { type: "link", url, text }
+    : { type: "text", text };
+  return hasStyle(style) ? { ...element, style } : element;
 }
 
 function groupConsecutiveText(tokens: Token[]) {
@@ -320,10 +455,30 @@ type ImageBlock = { type: "image"; image_url: string; alt_text: string };
 
 type TableBlock = {
   type: "table";
-  rows: RawText[][];
+  rows: TableCell[][];
   column_settings?: ColumnSettings[];
 };
 
 type ColumnSettings = { align: "left" | "center" | "right" };
 
+type TableCell = RawText | RichTextCell;
+
 type RawText = { type: "raw_text"; text: string };
+
+type RichTextCell = { type: "rich_text"; elements: RichTextSection[] };
+
+type RichTextSection = {
+  type: "rich_text_section";
+  elements: RichTextElement[];
+};
+
+type RichTextElement =
+  | { type: "text"; text: string; style?: RichTextStyle }
+  | { type: "link"; url: string; text: string; style?: RichTextStyle };
+
+type RichTextStyle = {
+  bold?: true;
+  italic?: true;
+  strike?: true;
+  code?: true;
+};
