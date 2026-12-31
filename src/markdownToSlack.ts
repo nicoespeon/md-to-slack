@@ -5,6 +5,7 @@ import {
   Parser,
   TextRenderer,
   Token,
+  TokenizerExtension,
   Tokens,
 } from "marked";
 
@@ -238,6 +239,21 @@ const renderer = {
   // #endregion
 } satisfies MarkedExtension["renderer"];
 
+// Lexed like a hard line-break, so that it is one wherever inline HTML goes.
+const lineBreakTag = {
+  name: "lineBreakTag",
+  level: "inline",
+  start(src) {
+    return src.search(LINE_BREAK_TAG);
+  },
+  tokenizer(src) {
+    const match = LINE_BREAK_TAG.exec(src);
+    return match?.index === 0 ? { type: "br", raw: match[0] } : undefined;
+  },
+} satisfies TokenizerExtension;
+
+const LINE_BREAK_TAG = /<br\s*\/?>/i;
+
 function escapeMrkdwn(text: string) {
   return (
     text
@@ -330,6 +346,10 @@ function toPlainText(tokens: Token[], parser: Parser) {
     text(token: Tokens.Text | Tokens.Escape) {
       return decodeEntities(token.text);
     },
+    // A row is drawn on a single line.
+    br() {
+      return " ";
+    },
     link(token: Tokens.Link) {
       const text = parser.parseInline(token.tokens, plainTextRenderer);
       const url = cleanUrl(decodeEntities(token.href));
@@ -374,7 +394,7 @@ function unwrap(tokens: Token[], types: Token["type"][]): Token[] {
   });
 }
 
-marked.use({ renderer });
+marked.use({ renderer, extensions: [lineBreakTag] });
 
 /**
  * Converts Markdown into a mrkdwn string, to use wherever Slack takes mrkdwn.
@@ -400,7 +420,8 @@ export function markdownToSlack(markdown: string): string {
 }
 
 export function lexMarkdown(markdown: string) {
-  return marked.lexer(markdown, { gfm: true });
+  // No options: they would replace the defaults, which hold the extensions.
+  return marked.lexer(markdown);
 }
 
 export function renderMrkdwn(tokens: Token[]) {

@@ -579,6 +579,17 @@ https://x.io/?a=1&amp;b=2
 \`\`\``);
     });
 
+    test("replaces a <br> with a space in a cell, for a row is a single line", () => {
+      const result = markdownToSlack(`| Steps |
+|-------|
+| one<br>two |`);
+      expect(result).toBe(`\`\`\`
+Steps
+-------
+one two
+\`\`\``);
+    });
+
     test("keeps one blank line around a table between paragraphs", () => {
       const result = markdownToSlack(`Before
 
