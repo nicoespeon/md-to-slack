@@ -389,6 +389,26 @@ const cases: SmokeCase[] = [
     ),
   },
   {
+    name: "text: quotes spanning several lines",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "> first line of the quote\n> second line of the quote",
+        "> - item in the quote\n> - other item in the quote",
+        "> first paragraph of the quote\n>\n> second paragraph of the quote",
+        "> ```\n> code in the quote\n> ```",
+        "Paragraph after the quotes",
+      ].join("\n\n"),
+    ),
+  },
+  {
+    name: "probe: code block in a quote, every line marked (hand-built)",
+    expected: "unknown",
+    payload: {
+      text: "> ```\n> code in the quote\n> ```\n\nParagraph after the quote",
+    },
+  },
+  {
     name: "text: entities written in the Markdown",
     expected: "accepted",
     payload: textFrom(

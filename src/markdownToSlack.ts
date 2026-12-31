@@ -26,10 +26,10 @@ const renderer = {
   },
 
   blockquote(token) {
-    const quote = token.tokens
-      .map((t) => ("> " + this.parser.parse([t])).trim())
+    const content = token.tokens
+      .map((t) => this.parser.parse([t]).trimEnd())
       .join("\n");
-    return endLineIfDirectlyFollowed(token, quote);
+    return endLineIfDirectlyFollowed(token, quoteEveryLine(content));
   },
 
   html(token) {
@@ -235,6 +235,13 @@ function decodeEntities(text: string) {
 function endLineIfDirectlyFollowed(token: Token, block: string) {
   const isDirectlyFollowedByBlock = token.raw.endsWith("\n");
   return isDirectlyFollowedByBlock ? `${block}\n` : block;
+}
+
+// Slack quotes one line at a time, except in a code block where it displays the marker.
+function quoteEveryLine(text: string) {
+  return text.replace(/^(?:.*```\n[\s\S]*?\n```|.*)$/gm, (line) =>
+    line ? `> ${line}` : ">",
+  );
 }
 
 // Slack doesn't render bold nested in bold.
