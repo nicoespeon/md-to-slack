@@ -388,6 +388,19 @@ const cases: SmokeCase[] = [
       ].join("\n"),
     ),
   },
+  {
+    name: "text: quotes spanning several lines",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "> first line of the quote\n> second line of the quote",
+        "> - item in the quote\n> - other item in the quote",
+        "> first paragraph of the quote\n>\n> second paragraph of the quote",
+        "> ```\n> code in the quote\n> ```",
+        "Paragraph after the quotes",
+      ].join("\n\n"),
+    ),
+  },
 ];
 
 type SmokeCase = {

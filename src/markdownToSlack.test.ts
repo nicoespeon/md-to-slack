@@ -169,11 +169,53 @@ Hello world!`);
 > How are you?`);
     });
 
+    test("keeps every line of a paragraph in the quote", () => {
+      const result = markdownToSlack(`> one
+> two`);
+      expect(result).toBe(`> one
+> two`);
+    });
+
+    test("keeps every line of a list in the quote, with its indentation", () => {
+      const result = markdownToSlack(`> - a
+>   - b
+> - c`);
+      expect(result).toBe(`> - a
+>   - b
+> - c`);
+    });
+
+    test("leaves the lines of a code block unmarked, which Slack would display", () => {
+      const result = markdownToSlack(`> \`\`\`
+> first
+> \`\`\`
+> between
+> \`\`\`
+> second
+> \`\`\``);
+      expect(result).toBe(`> \`\`\`
+first
+\`\`\`
+> between
+> \`\`\`
+second
+\`\`\``);
+    });
+
     test("supports nested blockquotes", () => {
       const result = markdownToSlack(`> Hello world!
 > > How are you?`);
       expect(result).toBe(`> Hello world!
 > > How are you?`);
+    });
+
+    test("leaves the lines of a code block unmarked in a nested blockquote", () => {
+      const result = markdownToSlack(`> > \`\`\`
+> > code
+> > \`\`\``);
+      expect(result).toBe(`> > \`\`\`
+code
+\`\`\``);
     });
 
     test("supports blockquotes with other elements", () => {
