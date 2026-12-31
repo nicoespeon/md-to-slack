@@ -362,9 +362,11 @@ function splitBlock({ token, mrkdwn }: MarkdownBlock) {
 
   return isRenderedAsCodeBlock
     ? splitCodeBlock(text)
-    : splitOnLines(text.split("\n"), MAX_SECTION_TEXT_LENGTH).map(
-        trimBlankLines,
-      );
+    : splitOnLines(
+        text.split("\n"),
+        MAX_SECTION_TEXT_LENGTH,
+        findCutBetweenWords,
+      ).map(trimBlankLines);
 }
 
 const CODE_FENCE = "```";
@@ -374,23 +376,45 @@ function splitCodeBlock(codeBlock: string) {
   const fence = (code: string) => [CODE_FENCE, code, CODE_FENCE].join("\n");
   const maxCodeLength = MAX_SECTION_TEXT_LENGTH - fence("").length;
 
-  return splitOnLines(codeLines, maxCodeLength).map(fence);
+  return splitOnLines(codeLines, maxCodeLength, findCutOutsideEntity).map(
+    fence,
+  );
 }
 
-function splitOnLines(lines: string[], maxLength: number) {
+function splitOnLines(lines: string[], maxLength: number, findCut: FindCut) {
   return packGreedily(
-    lines.flatMap((line) => cutLine(line, maxLength)),
+    lines.flatMap((line) => cutLine(line, maxLength, findCut)),
     (group) => group.join("\n").length <= maxLength,
   ).map((group) => group.join("\n"));
 }
 
-function cutLine(line: string, maxLength: number): string[] {
+function cutLine(line: string, maxLength: number, findCut: FindCut): string[] {
   if (line.length <= maxLength) {
     return [line];
   }
 
-  const cut = findCutOutsideEntity(line, maxLength);
-  return [line.slice(0, cut), ...cutLine(line.slice(cut), maxLength)];
+  const cut = findCut(line, maxLength);
+  return [line.slice(0, cut), ...cutLine(line.slice(cut), maxLength, findCut)];
+}
+
+type FindCut = (line: string, maxLength: number) => number;
+
+const LINK = /<[^>]*>/g;
+
+function findCutBetweenWords(line: string, maxLength: number) {
+  const words = line.replace(LINK, (link) => "x".repeat(link.length));
+  const lastWordStart = words.slice(0, maxLength).search(/\S*$/);
+  const lastWordLength = words.slice(lastWordStart).search(/\s|$/);
+  const canMoveLastWord = lastWordStart > 0 && lastWordLength <= maxLength;
+
+  return canMoveLastWord ? lastWordStart : findCutOutsideLink(line, maxLength);
+}
+
+// Half a link shows as written in Slack: `<https://exa` then `mple.com|text>`.
+function findCutOutsideLink(line: string, maxLength: number) {
+  const linkStart = line.slice(0, maxLength).search(/<[^>]*$/);
+
+  return linkStart > 0 ? linkStart : findCutOutsideEntity(line, maxLength);
 }
 
 const ESCAPED_CHARACTER = /^&(?:amp|lt|gt);/;
