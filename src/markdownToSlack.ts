@@ -81,7 +81,10 @@ const renderer = {
               : `\n${indent(parseBlock(t))}`;
           } else if (t.type === "html") {
             // An HTML block renders its own line breaks.
-            return this.parser.parse([t]);
+            return indentContinuationLines(
+              this.parser.parse([t]),
+              markerIndent,
+            );
           }
 
           const isParagraph = t.type === "paragraph" || t.type === "text";

@@ -746,6 +746,30 @@ x | y
 - b`);
     });
 
+    test.each([
+      {
+        item: "an item",
+        markdown: "- <div>x</div>\n  - a\n- b",
+        expected: "- <div>x</div>\n  - a\n- b",
+      },
+      {
+        item: "a nested item",
+        markdown: "- a\n  - <div>x</div>\n    - b\n- c",
+        expected: "- a\n  - <div>x</div>\n    - b\n- c",
+      },
+      {
+        item: "an ordered item",
+        markdown: "1. <div>x</div>\n   - a\n2. b",
+        expected: "1. <div>x</div>\n   - a\n2. b",
+      },
+    ])(
+      "keeps the lines of an HTML block inside $item",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
     test("keeps a block on its own line when it directly follows a list", () => {
       const result = markdownToSlack(`- a
 # Hello world!`);
