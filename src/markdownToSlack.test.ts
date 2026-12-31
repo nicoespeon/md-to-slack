@@ -202,15 +202,31 @@ Hello world!`);
     });
 
     test.each([
-      { block: "blockquote", markdown: "Hello world!\n> How are you?" },
-      { block: "code block", markdown: "Hello world!\n```\nHow are you?\n```" },
-      { block: "horizontal rule", markdown: "Hello world!\n***" },
-      { block: "list", markdown: "Hello world!\n- How are you?" },
+      {
+        block: "blockquote",
+        markdown: "Hello world!\n> How are you?",
+        expected: "Hello world!\n> How are you?",
+      },
+      {
+        block: "code block",
+        markdown: "Hello world!\n```\nHow are you?\n```",
+        expected: "Hello world!\n```\nHow are you?\n```",
+      },
+      {
+        block: "horizontal rule",
+        markdown: "Hello world!\n***",
+        expected: "Hello world!\n***",
+      },
+      {
+        block: "list",
+        markdown: "Hello world!\n- How are you?",
+        expected: "Hello world!\n• How are you?",
+      },
     ])(
       "keeps a $block on its own line when it directly follows a paragraph",
-      ({ markdown }) => {
+      ({ markdown, expected }) => {
         const result = markdownToSlack(markdown);
-        expect(result).toBe(markdown);
+        expect(result).toBe(expected);
       },
     );
   });
@@ -308,9 +324,9 @@ Hello world!`);
       const result = markdownToSlack(`> - a
 >   - b
 > - c`);
-      expect(result).toBe(`> - a
->   - b
-> - c`);
+      expect(result).toBe(`> • a
+>   • b
+> • c`);
     });
 
     test("leaves the lines of a code block unmarked, which Slack would display", () => {
@@ -617,16 +633,16 @@ x     | y   | z
     test("supports *", () => {
       const result = markdownToSlack(`* Hello world!
 * How are you?`);
-      expect(result).toBe(`- Hello world!
-- How are you?`);
+      expect(result).toBe(`• Hello world!
+• How are you?`);
     });
 
     test("converts inline formatting inside unordered list items", () => {
       const result =
         markdownToSlack(`- **Bold item**: Description [link](http://example.com)
 - Another *italic* item`);
-      expect(result).toBe(`- *Bold item*: Description <http://example.com|link>
-- Another _italic_ item`);
+      expect(result).toBe(`• *Bold item*: Description <http://example.com|link>
+• Another _italic_ item`);
     });
 
     test("converts inline formatting inside ordered list items", () => {
@@ -640,16 +656,33 @@ x     | y   | z
     test("supports +", () => {
       const result = markdownToSlack(`+ Hello world!
 + How are you?`);
-      expect(result).toBe(`- Hello world!
-- How are you?`);
+      expect(result).toBe(`• Hello world!
+• How are you?`);
     });
 
-    test("supports -", () => {
+    test("renders the items of an unordered list with a bullet", () => {
       const result = markdownToSlack(`- Hello world!
 - How are you?`);
-      expect(result).toBe(`- Hello world!
-- How are you?`);
+      expect(result).toBe(`• Hello world!
+• How are you?`);
     });
+
+    test.each([
+      { dash: "in a text", markdown: "a - b", expected: "a - b" },
+      { dash: "that is escaped", markdown: "\\- a", expected: "- a" },
+      { dash: "in inline code", markdown: "`- a`", expected: "`- a`" },
+      {
+        dash: "in a code block",
+        markdown: "```\n- a\n```",
+        expected: "```\n- a\n```",
+      },
+    ])(
+      "keeps a dash $dash, which is not the marker of an item",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
 
     test("supports nested, unordered lists", () => {
       const result = markdownToSlack(`- First item
@@ -657,11 +690,11 @@ x     | y   | z
     - Indented item
     - Indented item
 - Third item`);
-      expect(result).toBe(`- First item
-- Second item
-  - Indented item
-  - Indented item
-- Third item`);
+      expect(result).toBe(`• First item
+• Second item
+  • Indented item
+  • Indented item
+• Third item`);
     });
 
     test("supports 1.", () => {
@@ -695,9 +728,9 @@ x     | y   | z
       const result = markdownToSlack(`- a
   - b
 - c`);
-      expect(result).toBe(`- a
-  - b
-- c`);
+      expect(result).toBe(`• a
+  • b
+• c`);
     });
 
     test("supports nested, ordered list indented with 3 spaces", () => {
@@ -714,10 +747,10 @@ x     | y   | z
   - b
     - c
 - d`);
-      expect(result).toBe(`- a
-  - b
-    - c
-- d`);
+      expect(result).toBe(`• a
+  • b
+    • c
+• d`);
     });
 
     test("supports nested list separated by a blank line", () => {
@@ -725,9 +758,9 @@ x     | y   | z
 
   - b
 - c`);
-      expect(result).toBe(`- a
-  - b
-- c`);
+      expect(result).toBe(`• a
+  • b
+• c`);
     });
 
     test("supports nested checkboxes indented with 2 spaces", () => {
@@ -750,12 +783,12 @@ x     | y   | z
       {
         item: "an item",
         markdown: "- item one\n  item two\n- b",
-        expected: "- item one\n  item two\n- b",
+        expected: "• item one\n  item two\n• b",
       },
       {
         item: "a nested item",
         markdown: "- a\n  - item one\n    item two\n- b",
-        expected: "- a\n  - item one\n    item two\n- b",
+        expected: "• a\n  • item one\n    item two\n• b",
       },
       {
         item: "an ordered item",
@@ -779,7 +812,7 @@ x     | y   | z
       {
         item: "an item",
         markdown: "- item one  \n  item two",
-        expected: "- item one\n  item two",
+        expected: "• item one\n  item two",
       },
       {
         item: "an ordered item",
@@ -789,7 +822,7 @@ x     | y   | z
       {
         item: "the bold text of an item",
         markdown: "- **one  \n  two**",
-        expected: "- *one*\n  *two*",
+        expected: "• *one*\n  *two*",
       },
     ])(
       "aligns the line after a hard line-break in $item under its text",
@@ -800,23 +833,23 @@ x     | y   | z
     );
 
     test.each([
-      { list: "a list", markdown: "- - a", expected: "- - a" },
+      { list: "a list", markdown: "- - a", expected: "• • a" },
       {
         list: "a list in an ordered item",
         markdown: "1. - a",
-        expected: "1. - a",
+        expected: "1. • a",
       },
-      { list: "an ordered list", markdown: "- 1. a", expected: "- 1. a" },
-      { list: "lists", markdown: "- - - a", expected: "- - - a" },
+      { list: "an ordered list", markdown: "- 1. a", expected: "• 1. a" },
+      { list: "lists", markdown: "- - - a", expected: "• • • a" },
       {
         list: "a list of 2 items, aligned,",
         markdown: "- - a\n  - b\n- c",
-        expected: "- - a\n  - b\n- c",
+        expected: "• • a\n  • b\n• c",
       },
       {
         list: "a list of 2 items, aligned in an ordered item,",
         markdown: "1. - a\n   - b\n2. c",
-        expected: "1. - a\n   - b\n2. c",
+        expected: "1. • a\n   • b\n2. c",
       },
     ])(
       "starts $list nested at the start of an item on the marker line",
@@ -831,10 +864,10 @@ x     | y   | z
 
   b
 - c`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 
   b
-- c`);
+• c`);
     });
 
     test("puts a code block of an item on its own line, not indented", () => {
@@ -843,11 +876,11 @@ x     | y   | z
   code
   \`\`\`
 - b`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 \`\`\`
 code
 \`\`\`
-- b`);
+• b`);
     });
 
     test("indents the second paragraph of an ordered item", () => {
@@ -865,7 +898,7 @@ code
       {
         block: "a nested list",
         markdown: "10. a\n    - b\n      - c\n11. d",
-        expected: "10. a\n    - b\n      - c\n11. d",
+        expected: "10. a\n    • b\n      • c\n11. d",
       },
       {
         block: "a second paragraph",
@@ -891,11 +924,11 @@ code
   b
   c
 - d`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 
   b
   c
-- d`);
+• d`);
     });
 
     test("converts inline formatting in the second paragraph of an item", () => {
@@ -903,10 +936,10 @@ code
 
   **b** [link](http://example.com)
 - c`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 
   *b* <http://example.com|link>
-- c`);
+• c`);
     });
 
     test("indents the second paragraph of a nested item", () => {
@@ -915,11 +948,11 @@ code
 
     c
 - d`);
-      expect(result).toBe(`- a
-  - b
+      expect(result).toBe(`• a
+  • b
 
     c
-- d`);
+• d`);
     });
 
     test("does not indent a code block of a nested item", () => {
@@ -929,30 +962,30 @@ code
     code
     \`\`\`
 - c`);
-      expect(result).toBe(`- a
-  - b
+      expect(result).toBe(`• a
+  • b
 \`\`\`
 code
 \`\`\`
-- c`);
+• c`);
     });
 
     test("puts a blockquote of an item on its own line", () => {
       const result = markdownToSlack(`- a
   > quote
 - b`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 > quote
-- b`);
+• b`);
     });
 
     test("puts a heading of an item on its own line", () => {
       const result = markdownToSlack(`- a
   # Title
 - b`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 *Title*
-- b`);
+• b`);
     });
 
     test("doesn't add a blank line between a paragraph of an item and the block that directly follows", () => {
@@ -961,23 +994,23 @@ code
   paragraph
   - nested
 - b`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 
   paragraph
-  - nested
-- b`);
+  • nested
+• b`);
     });
 
     test.each([
       {
         block: "nested list",
         markdown: "- a\n  - nested\n  1. other\n- b",
-        expected: "- a\n  - nested\n  1. other\n- b",
+        expected: "• a\n  • nested\n  1. other\n• b",
       },
       {
         block: "code block",
         markdown: "- a\n  ```\n  code\n  ```\n  paragraph\n- b",
-        expected: "- a\n```\ncode\n```\n  paragraph\n- b",
+        expected: "• a\n```\ncode\n```\n  paragraph\n• b",
       },
     ])(
       "doesn't add a blank line between a $block of an item and the block that directly follows",
@@ -992,20 +1025,20 @@ code
   # Title
   paragraph
 - b`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 *Title*
 
   paragraph
-- b`);
+• b`);
     });
 
     test("puts a horizontal rule of an item on its own line", () => {
       const result = markdownToSlack(`- a
   ***
 - b`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 ***
-- b`);
+• b`);
     });
 
     test("puts a table of an item on its own lines", () => {
@@ -1015,35 +1048,35 @@ code
   |---|---|
   | 1 | 2 |
 - b`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 
 \`\`\`
 x | y
 --|--
 1 | 2
 \`\`\`
-- b`);
+• b`);
     });
 
     test("converts a <br> on its own line in an item to a single blank line", () => {
       const result = markdownToSlack(`- a
   <br>
 - b`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 
-- b`);
+• b`);
     });
 
     test.each([
       {
         item: "an item",
         markdown: "- <div>x</div>\n  - a\n- b",
-        expected: "- <div>x</div>\n  - a\n- b",
+        expected: "• <div>x</div>\n  - a\n• b",
       },
       {
         item: "a nested item",
         markdown: "- a\n  - <div>x</div>\n    - b\n- c",
-        expected: "- a\n  - <div>x</div>\n    - b\n- c",
+        expected: "• a\n  • <div>x</div>\n    - b\n• c",
       },
       {
         item: "an ordered item",
@@ -1061,7 +1094,7 @@ x | y
     test("keeps a block on its own line when it directly follows a list", () => {
       const result = markdownToSlack(`- a
 # Hello world!`);
-      expect(result).toBe(`- a
+      expect(result).toBe(`• a
 *Hello world!*`);
     });
   });

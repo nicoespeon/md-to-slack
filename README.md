@@ -52,6 +52,7 @@ Both take a Markdown string. Here is how they differ:
 
 - Headings (`#`, `##`, etc.) are rendered in bold.
 - Images are converted into a link to the image, labelled with its alt text.
+- Bulleted lists are rendered with `•`, because Slack would display the dash as written.
 - GitHub Flavored Markdown checkboxes are converted into an emoji (☐ or ☒).
 - Tables are rendered as aligned text in a code block. Cells are plain text: formatting is dropped and links are written `text (url)`.
   - A code fence (` ``` `) written in a cell would close that code block, so an invisible character is inserted between its backticks.
