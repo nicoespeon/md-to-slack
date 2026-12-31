@@ -323,6 +323,17 @@ a &gt; b    | more
 \`\`\``);
     });
 
+    test("breaks a code fence written in a cell, which would close the code block", () => {
+      const result = markdownToSlack(`| Fence |
+|-------|
+| \`\` \`\`\` \`\` |`);
+      expect(result).toBe(`\`\`\`
+Fence
+-----
+\`\`\u200b\`
+\`\`\``);
+    });
+
     test("keeps one blank line around a table between paragraphs", () => {
       const result = markdownToSlack(`Before
 
