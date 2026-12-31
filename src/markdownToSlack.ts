@@ -177,7 +177,8 @@ const renderer = {
   },
 
   codespan(token) {
-    return escapeMrkdwn(token.raw);
+    // A line ending is a space in inline code, which Slack ends with its line.
+    return escapeMrkdwn(token.raw.replaceAll("\n", " "));
   },
 
   br() {

@@ -326,6 +326,22 @@ console.log(some);
     });
 
     test.each([
+      { where: "alone", markdown: "`x\ny`", expected: "`x y`" },
+      { where: "in bold", markdown: "**a `x\ny` b**", expected: "*a `x y` b*" },
+      {
+        where: "in a quote",
+        markdown: "> a `x\n> y` b",
+        expected: "> a `x y` b",
+      },
+    ])(
+      "keeps inline code written over two lines on one line, $where",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
+    test.each([
       {
         code: "inline code",
         markdown: "`&amp; <a>`",
