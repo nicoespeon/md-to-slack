@@ -597,6 +597,17 @@ https://x.io/?a=1&amp;b=2
 \`\`\``);
     });
 
+    test("shows only the text of a link without URL in a cell", () => {
+      const result = markdownToSlack(`| Link |
+|------|
+| [docs]() |`);
+      expect(result).toBe(`\`\`\`
+Link
+----
+docs
+\`\`\``);
+    });
+
     test("replaces a <br> with a space in a cell, for a row is a single line", () => {
       const result = markdownToSlack(`| Steps |
 |-------|

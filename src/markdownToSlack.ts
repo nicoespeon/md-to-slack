@@ -355,6 +355,10 @@ function toPlainText(tokens: Token[], parser: Parser) {
       const text = parser.parseInline(token.tokens, plainTextRenderer);
       const url = cleanUrl(decodeEntities(token.href));
 
+      if (!url) {
+        return text;
+      }
+
       return url === text || url === `mailto:${text}` || !text
         ? url
         : `${text} (${url})`;
