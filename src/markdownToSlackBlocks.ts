@@ -18,22 +18,26 @@ function toStandaloneBlock(
   precedingBlocks: SlackBlock[],
 ): SlackBlock | undefined {
   if (isHeading(token) && token.depth <= MAX_HEADER_DEPTH) {
-    return toHeader(token);
+    return toImageBlock(token.tokens) ?? toHeader(token);
   }
 
   if (isTable(token)) {
     return toTableBlock(token, precedingBlocks);
   }
 
-  return token.type === "hr" ? { type: "divider" } : toImageBlock(token);
-}
-
-function toImageBlock(token: Token): ImageBlock | undefined {
-  if (token.type !== "paragraph" || !("tokens" in token) || !token.tokens) {
-    return undefined;
+  if (isParagraph(token)) {
+    return toImageBlock(token.tokens);
   }
 
-  const [image, ...otherTokens] = token.tokens.filter(
+  return token.type === "hr" ? { type: "divider" } : undefined;
+}
+
+function isParagraph(token: Token): token is Tokens.Paragraph {
+  return token.type === "paragraph";
+}
+
+function toImageBlock(inlineTokens: Token[]): ImageBlock | undefined {
+  const [image, ...otherTokens] = inlineTokens.filter(
     ({ raw }) => raw.trim() !== "",
   );
   if (!image || !isImage(image) || otherTokens.length > 0) {

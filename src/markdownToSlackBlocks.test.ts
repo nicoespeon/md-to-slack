@@ -277,6 +277,14 @@ describe("Markdown to Slack blocks", () => {
     expect(result).toEqual([header("A & B: bold nested, code and the docs")]);
   });
 
+  test("renders an image alone in a header as an image block", () => {
+    const result = markdownToSlackBlocks(
+      "# ![A cat](https://example.com/cat.png)",
+    );
+
+    expect(result).toEqual([image("https://example.com/cat.png", "A cat")]);
+  });
+
   test("keeps the hard line break of a heading written on several lines", () => {
     const result = markdownToSlackBlocks("Title  \nmore\n===");
 
