@@ -53,8 +53,8 @@ describe("Markdown to Slack blocks", () => {
     const text = [
       "A paragraph.",
       "",
-      "- one",
-      "- two",
+      "• one",
+      "• two",
       "",
       "> quote",
       "",
@@ -450,7 +450,7 @@ describe("Markdown to Slack blocks", () => {
     const result = markdownToSlackBlocks(markdown);
 
     expect(result).toEqual([
-      section(["- item", "", "```", "a", "-", "1", "```"].join("\n")),
+      section(["• item", "", "```", "a", "-", "1", "```"].join("\n")),
     ]);
   });
 
@@ -677,7 +677,7 @@ describe("Markdown to Slack blocks", () => {
       );
 
       expect(result).toEqual([
-        section("- <https://example.com/cat.png|A cat>"),
+        section("• <https://example.com/cat.png|A cat>"),
       ]);
     });
   });
@@ -815,15 +815,15 @@ describe("Markdown to Slack blocks", () => {
     });
 
     test("drops the blank line where it splits a block", () => {
-      const firstParagraph = `- ${"a".repeat(2000)}`;
+      const firstParagraph = "a".repeat(2000);
       const secondParagraph = `  ${"b".repeat(2000)}`;
 
       const result = markdownToSlackBlocks(
-        `${firstParagraph}\n\n${secondParagraph}`,
+        `- ${firstParagraph}\n\n${secondParagraph}`,
       );
 
       expect(result).toEqual([
-        section(firstParagraph),
+        section(`• ${firstParagraph}`),
         section(secondParagraph),
       ]);
     });
