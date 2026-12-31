@@ -160,7 +160,7 @@ const renderer = {
     // Escaped after padding: Slack displays an entity as a single character.
     const lines = [header, separator, ...body].map(escapeMrkdwn);
 
-    const codeBlock = ["```", ...lines, "```"].join("\n");
+    const codeBlock = ["```", ...lines.map(breakCodeFences), "```"].join("\n");
 
     // No blank line after the table: keep the next block off the fence line.
     return endLineIfDirectlyFollowed(token, codeBlock);
@@ -313,6 +313,11 @@ function pad(text: string, width: number, alignment: ColumnAlignment) {
 }
 
 type ColumnAlignment = Tokens.Table["align"][number];
+
+// 3 backticks in a cell would close the code block the table is drawn in.
+function breakCodeFences(line: string) {
+  return line.replace(/``(?=`)/g, "``\u200b");
+}
 
 function toPlainText(tokens: Token[], parser: Parser) {
   const plainTextRenderer: TextRenderer = Object.assign(new TextRenderer(), {

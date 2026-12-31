@@ -325,6 +325,17 @@ const cases: SmokeCase[] = [
     ),
   },
   {
+    name: "blocks: leftovers",
+    expected: "accepted",
+    payload: blocksFrom(
+      [
+        "Header on  \ntwo lines\n===\nText right after the header",
+        `# ![Logo](${IMAGE_URL})`,
+        `${"a".repeat(2998)}& the entity straddles the cut`,
+      ].join("\n\n"),
+    ),
+  },
+  {
     name: "message: 50 blocks",
     expected: "accepted",
     payload: blocksFrom(
@@ -351,6 +362,15 @@ const cases: SmokeCase[] = [
         `Image: ![Logo](${IMAGE_URL})`,
         "| Region | Sales |\n| :-- | --: |\n| North | 120 |\n| South | 80 |",
       ].join("\n\n"),
+    ),
+  },
+  {
+    name: "text: table with a fence in a cell",
+    expected: "accepted",
+    payload: textFrom(
+      ["| Syntax | Meaning |", "| - | - |", "| `` ``` `` | code fence |"].join(
+        "\n",
+      ),
     ),
   },
   {
