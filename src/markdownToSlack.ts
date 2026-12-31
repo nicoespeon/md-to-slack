@@ -19,7 +19,7 @@ const renderer = {
   },
 
   code(token) {
-    const text = token.text.replace(/\n$/, "");
+    const text = escapeMrkdwn(token.text.replace(/\n$/, ""));
     // No language on the fence: Slack displays it as a line of code.
     const codeBlock = `\`\`\`\n${text}\n\`\`\``;
     return endLineIfDirectlyFollowed(token, codeBlock);
@@ -146,9 +146,7 @@ const renderer = {
       .join("-|-");
 
     // Escaped after padding: Slack displays an entity as a single character.
-    const lines = [header, separator, ...body].map((line) =>
-      this.text({ type: "text", raw: line, text: line }),
-    );
+    const lines = [header, separator, ...body].map(escapeMrkdwn);
 
     const codeBlock = ["```", ...lines, "```"].join("\n");
 
@@ -179,7 +177,7 @@ const renderer = {
   },
 
   codespan(token) {
-    return token.raw;
+    return escapeMrkdwn(token.raw);
   },
 
   br() {
@@ -209,17 +207,30 @@ const renderer = {
   },
 
   text(token) {
-    return (
-      token.text
-        // Escaped characters: https://api.slack.com/reference/surfaces/formatting#escaping
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-    );
+    return escapeMrkdwn(decodeEntities(token.text));
   },
 
   // #endregion
 } satisfies MarkedExtension["renderer"];
+
+function escapeMrkdwn(text: string) {
+  return (
+    text
+      // Escaped characters: https://api.slack.com/reference/surfaces/formatting#escaping
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+  );
+}
+
+// marked keeps a named entity as written, when it stands for a character.
+function decodeEntities(text: string) {
+  return text
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&amp;", "&");
+}
 
 function endLineIfDirectlyFollowed(token: Token, block: string) {
   const isDirectlyFollowedByBlock = token.raw.endsWith("\n");
@@ -276,6 +287,9 @@ type ColumnAlignment = Tokens.Table["align"][number];
 function toPlainText(tokens: Token[], parser: Parser) {
   const plainTextRenderer: TextRenderer = Object.assign(new TextRenderer(), {
     parser,
+    text(token: Tokens.Text | Tokens.Escape) {
+      return decodeEntities(token.text);
+    },
     link(token: Tokens.Link) {
       const text = parser.parseInline(token.tokens, plainTextRenderer);
       const url = cleanUrl(token.href);
