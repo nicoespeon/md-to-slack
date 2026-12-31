@@ -1,6 +1,6 @@
 # Markdown to Slack
 
-> Converts Markdown to Slack-compatible text.
+> Converts Markdown into a Slack mrkdwn string or Block Kit blocks.
 
 <br>
 <div align="center">
@@ -13,11 +13,9 @@
 [![License](https://img.shields.io/npm/l/md-to-slack.svg?style=for-the-badge)](https://github.com/nicoespeon/md-to-slack/blob/main/LICENSE.md)
 [![All Contributors](https://img.shields.io/github/all-contributors/nicoespeon/md-to-slack?color=ee8449&style=for-the-badge)](#contributors)
 
-## Features
+Slack formats text with its own syntax, [mrkdwn](https://docs.slack.dev/messaging/formatting-message-text). Markdown sent where Slack expects mrkdwn shows up with its `**` and its `#`.
 
-- 💫 Converts input into Slack-compatible [mrkdwn](https://api.slack.com/reference/surfaces/formatting) syntax
-- 🧱 Supports [Markdown](https://daringfireball.net/projects/markdown/) and [GitHub Flavored Markdown](https://github.github.com/gfm/) syntaxes
-- 🧩 Can generate [Block Kit](https://api.slack.com/block-kit) blocks instead, to render what mrkdwn can't: tables, images and headers
+This library converts [Markdown](https://daringfireball.net/projects/markdown/) and [GitHub Flavored Markdown](https://github.github.com/gfm/) into mrkdwn, or into [Block Kit](https://docs.slack.dev/block-kit) blocks to show what mrkdwn can't: tables, images, headers and dividers.
 
 ## ✨ Usage
 
@@ -25,40 +23,42 @@
 npm i md-to-slack
 ```
 
-You can then use `markdownToSlack()` to convert Markdown to Slack-compatible text:
-
 ```js
 import { markdownToSlack } from "md-to-slack";
 
-const slackText = markdownToSlack("Hello **world**!");
+const slackText = markdownToSlack("Hello **World**! How are you _today_?");
+// => "Hello *World*! How are you _today_?"
 ```
 
-So text like:
+### 🧭 Which function should I use?
 
-```md
-Hello **World**! How are you _today_?
-```
+Both take a Markdown string. They differ in what they return:
 
-Gets transformed into the proper syntax for rendering it on Slack:
+|                  | `markdownToSlack()`          | `markdownToSlackBlocks()`    |
+| ---------------- | ---------------------------- | ---------------------------- |
+| Returns          | A mrkdwn string              | An array of Block Kit blocks |
+| Tables           | Aligned text in a code block | `table` block                |
+| Images           | Link to the image            | `image` block                |
+| Headings         | Bold text                    | `header` block               |
+| Horizontal rules | Left as written              | `divider` block              |
 
-```
-Hello *World*! How are you _today_?
-```
+- Use `markdownToSlackBlocks()` to post a message that shows real tables, images, headers and dividers.
+- Use `markdownToSlack()` when you need a string: it works wherever Slack takes mrkdwn, like the `text` of a `section` block.
 
-### ☑️ Supported syntax
+### 💬 mrkdwn output
 
-All of the [basic Markdown syntax](https://www.markdownguide.org/basic-syntax/) is supported and translated into Slack-compatible [mrkdwn](https://api.slack.com/reference/surfaces/formatting) syntax.
+`markdownToSlack()` returns a mrkdwn string. All of the [basic Markdown syntax](https://www.markdownguide.org/basic-syntax/) is supported. mrkdwn can't render everything though, so a few things are converted to the closest equivalent:
 
-A few remarks though:
-
-- Headings (`#`, `##`, etc.) are not supported by mrkdwn, so they are rendered in bold
-- Images can't be displayed by mrkdwn either, so they are converted into a link to the image, labelled with its alt text
-- GitHub Flavored Markdown checkboxes are converted into an equivalent emoji (☐ or ☒)
-- Tables are not supported by mrkdwn either, so they are rendered as aligned text in a code block
+- Headings (`#`, `##`, etc.) are rendered in bold.
+- Images are converted into a link to the image, labelled with its alt text.
+- GitHub Flavored Markdown checkboxes are converted into an emoji (☐ or ☒).
+- Tables are rendered as aligned text in a code block. Cells are plain text: formatting is dropped and links are written `text (url)`.
+- The language of a code block is dropped, because Slack would display it as a line of code.
+- Horizontal rules (`---`) are left as written.
 
 ### 🧩 Block Kit output
 
-mrkdwn can't render everything. When you need real tables, images and headers, use `markdownToSlackBlocks()` instead. It returns an array of [Block Kit](https://api.slack.com/block-kit) blocks:
+`markdownToSlackBlocks()` returns an array of [Block Kit](https://docs.slack.dev/block-kit) blocks:
 
 ```js
 import { markdownToSlackBlocks } from "md-to-slack";
@@ -100,22 +100,22 @@ Gets transformed into:
 
 Here is what becomes a block of its own:
 
-| Markdown                                                | Block     |
-| ------------------------------------------------------- | --------- |
-| `#` and `##` headings                                   | `header`  |
-| Horizontal rule                                         | `divider` |
-| Image alone in its paragraph, with an `http(s)` URL     | `image`   |
-| Table                                                   | `table`   |
-| Everything else (paragraphs, lists, quotes, code, etc.) | `section` |
+| Markdown                                                                                        | Block     |
+| ----------------------------------------------------------------------------------------------- | --------- |
+| `#` and `##` headings                                                                           | `header`  |
+| Horizontal rule                                                                                 | `divider` |
+| Image alone in its paragraph, with an `http(s)` URL ending in `.png`, `.jpg`, `.jpeg` or `.gif` | `image`   |
+| Table                                                                                           | `table`   |
+| Everything else (paragraphs, lists, quotes, code, etc.)                                         | `section` |
 
-The rest is rendered as mrkdwn, exactly like `markdownToSlack()` does, and consecutive text is merged into a single `section`.
+Everything else is rendered as mrkdwn, exactly like `markdownToSlack()` does. Consecutive text is merged into a single `section`.
 
 A few remarks:
 
 - Only top-level elements become blocks. A table or an image nested in a list or a quote is rendered as mrkdwn.
 - `###` headings and deeper are rendered in bold, so your message keeps two levels of titles.
 - Table cells are plain text for now: formatting is dropped and links are written `text (url)`. See [#91](https://github.com/nicoespeon/md-to-slack/issues/91).
-- An image becomes a block only when its URL ends in `.png`, `.jpg`, `.jpeg` or `.gif`, the formats Slack displays. Any other image is rendered as a link.
+- Any other image is rendered as a link: `.png`, `.jpg`, `.jpeg` and `.gif` are the formats Slack displays.
 
 #### Slack limits
 
@@ -132,7 +132,7 @@ Two limits are left to you:
 
 #### TypeScript
 
-`md-to-slack` has no dependency on Slack packages, so you can't get a version mismatch with the SDK you use. Blocks are typed with our own `SlackBlock` type, which is checked against Slack's official types in CI. You can pass them as-is to [bolt](https://github.com/slackapi/bolt-js) or [@slack/web-api](https://www.npmjs.com/package/@slack/web-api).
+`md-to-slack` doesn't depend on any Slack package, so it can't conflict with the version of the SDK you use. Blocks have their own `SlackBlock` type, which is checked against Slack's official types in CI. You can pass them as-is to [bolt](https://github.com/slackapi/bolt-js) or [@slack/web-api](https://www.npmjs.com/package/@slack/web-api).
 
 ```ts
 import { markdownToSlackBlocks, type SlackBlock } from "md-to-slack";
@@ -140,34 +140,30 @@ import { markdownToSlackBlocks, type SlackBlock } from "md-to-slack";
 const blocks: SlackBlock[] = markdownToSlackBlocks(markdown);
 ```
 
-### 🔭 Next features
-
-1. Support more of the Markdown extended syntax
-2. Render formatting and links in the cells of a `table` block ([#91](https://github.com/nicoespeon/md-to-slack/issues/91))
-
-We want to support the [extended syntax](https://www.markdownguide.org/extended-syntax/), in particular GitHub Flavored Markdown niceties.
-
-`mrkdwn` syntax has limited capabilities, so we intend to do a "best possible conversion" like we do for checkboxes and tables.
-
 ### 🦺 Security consideration
 
 `md-to-slack` doesn't sanitize your text, it only converts the syntax.
 
 If your Markdown input was generated from an external source, consider sanitizing it before sending it to Slack to avoid [cross-site scripting XSS](https://en.wikipedia.org/wiki/Cross-site_scripting) attacks.
 
-## 🤹 Alternatives
+## 🤔 Why not Slack's own Markdown support?
 
-As of February 2025, the most popular solution to do a similar job is [mack](https://github.com/tryfabric/mack/tree/master). But it has pitfalls:
+Slack can render standard Markdown itself, in two ways: the [`markdown_text` argument](https://docs.slack.dev/reference/methods/chat.postMessage) of `chat.postMessage`, and the [`markdown` block](https://docs.slack.dev/reference/block-kit/blocks/markdown-block).
 
-1. It only converts the output to Slack Block Kit objects, it doesn't handle simple mrkdwn
-2. Types are out-of-date with the latest Slack API, so you can't use it in TypeScript with SDK like [bolt](https://github.com/slackapi/bolt-js)
-3. CI is not passing and the code has not been changed since 2022
+If that does the job for you, use it: you don't need this library. Slack's rendering even does things `md-to-slack` doesn't, like syntax highlighting in code blocks and task lists with checkboxes.
 
-`md-to-slack` was built to provide a simple, up-to-date alternative that converts a Markdown input into a Slack-compatible one (mrkdwn).
+`md-to-slack` helps when:
+
+- **You need mrkdwn.** Slack's Markdown support is the `markdown_text` argument and the `markdown` block. The rest of Slack uses mrkdwn, like the `text` of a `section` block.
+- **You want images displayed.** Slack turns a Markdown image into a link. `markdownToSlackBlocks()` returns an `image` block.
+- **Your content is long.** `markdown_text` is limited to 12,000 characters, and so are all the `markdown` blocks of a payload together. `markdownToSlackBlocks()` splits long text into sections that fit, and returns an array you can spread over several messages.
+- **You want to know what is sent.** Slack translates a `markdown` block when it receives it, and one block "may become several blocks after translation". `markdown_text` can't be combined with `blocks` or `text` either. Here you get the blocks before you post them: you can test them, count them and mix them with your own.
+
+Another library, [mack](https://github.com/tryfabric/mack), also converts Markdown to Block Kit blocks.
 
 ## 🧑‍💻 Contributing
 
-Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project, run the checks and get a change released.
+Bug reports, ideas and pull requests are welcome: have a look at the [issues](https://github.com/nicoespeon/md-to-slack/issues) to see what is open. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project, run the checks and get a change released.
 
 ## Contributors
 
