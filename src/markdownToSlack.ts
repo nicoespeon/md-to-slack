@@ -252,7 +252,8 @@ const lineBreakTag = {
   },
 } satisfies TokenizerExtension;
 
-const LINE_BREAK_TAG = /<br\s*\/?>/i;
+// The spaces around it would end a line and start the next one.
+const LINE_BREAK_TAG = / *<br\s*\/?> */i;
 
 function escapeMrkdwn(text: string) {
   return (
