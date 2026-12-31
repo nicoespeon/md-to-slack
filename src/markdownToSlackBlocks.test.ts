@@ -380,6 +380,18 @@ describe("Markdown to Slack blocks", () => {
     });
 
     test.each([
+      ["an uppercase extension", "https://example.com/cat.PNG"],
+      ["a query string and a fragment", "https://example.com/cat.png?w=1#top"],
+      ["a jpg", "https://example.com/cat.jpg"],
+      ["a jpeg", "https://example.com/cat.jpeg"],
+      ["a gif", "https://example.com/cat.gif"],
+    ])("renders an image block for %s", (_, url) => {
+      const result = markdownToSlackBlocks(`![A cat](${url})`);
+
+      expect(result).toEqual([image(url, "A cat")]);
+    });
+
+    test.each([
       [
         "with other content in its paragraph",
         "![A cat](https://example.com/cat.png) meows",
@@ -396,6 +408,31 @@ describe("Markdown to Slack blocks", () => {
         "*<https://example.com/cat.png|A cat>*",
       ],
       ["whose URL is not http(s)", "![A cat](./cat.png)", "<./cat.png|A cat>"],
+      [
+        "in a format Slack can't display",
+        "![A cat](https://example.com/cat.svg)",
+        "<https://example.com/cat.svg|A cat>",
+      ],
+      [
+        "whose extension is not at the end of the path",
+        "![A cat](https://example.com/cat.png/details)",
+        "<https://example.com/cat.png/details|A cat>",
+      ],
+      [
+        "whose extension is only in the query string",
+        "![A cat](https://example.com/cat?file=cat.png)",
+        "<https://example.com/cat?file=cat.png|A cat>",
+      ],
+      [
+        "whose extension is only in the fragment",
+        "![A cat](https://example.com/cat#cat.png)",
+        "<https://example.com/cat#cat.png|A cat>",
+      ],
+      [
+        "whose extension is only in the host",
+        "![A cat](https://example.png)",
+        "<https://example.png|A cat>",
+      ],
     ])("keeps as a link an image %s", (_, markdown, mrkdwn) => {
       const result = markdownToSlackBlocks(markdown);
 
