@@ -173,6 +173,23 @@ pnpm test
 
 It will run in watch mode by default and re-run tests when it detects changes to the file system.
 
+#### Against a real Slack
+
+Types and unit tests can't tell whether Slack accepts a message. To check for real, a script posts a series of cases to a Slack channel and reports which ones Slack accepted or rejected:
+
+```shell
+pnpm smoke:slack
+```
+
+It needs a `.env` file with the token of a Slack app that has the `chat:write` scope, and the channel (or member ID) to post to:
+
+```shell
+SLACK_BOT_TOKEN=xoxb-…
+SLACK_CHANNEL=…
+```
+
+Add `--dry-run` to list the cases without posting, or `--only=table` to run the cases whose name contains "table". Run it before a release that changes what is sent to Slack, then have a look at the channel: the script can't tell whether the result looks right.
+
 ### Deployment
 
 The project uses [release-please](https://github.com/googleapis/release-please) to automatically create new releases and update the CHANGELOG.
