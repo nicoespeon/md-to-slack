@@ -1,3 +1,4 @@
+import { decodeHTMLStrict } from "entities/decode";
 import {
   marked,
   MarkedExtension,
@@ -247,13 +248,9 @@ function escapeMrkdwn(text: string) {
   );
 }
 
-// marked keeps a named entity as written, when it stands for a character.
+// marked only decodes the numeric entities of a text, and none in a URL.
 export function decodeEntities(text: string) {
-  return text
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&amp;", "&");
+  return decodeHTMLStrict(text);
 }
 
 function endLineIfDirectlyFollowed(token: Token, block: string) {
@@ -335,7 +332,7 @@ function toPlainText(tokens: Token[], parser: Parser) {
     },
     link(token: Tokens.Link) {
       const text = parser.parseInline(token.tokens, plainTextRenderer);
-      const url = cleanUrl(token.href);
+      const url = cleanUrl(decodeEntities(token.href));
 
       return url === text || url === `mailto:${text}` || !text
         ? url

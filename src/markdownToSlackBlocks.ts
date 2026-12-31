@@ -72,7 +72,8 @@ function toImageBlock(inlineTokens: Token[]): ImageBlock | undefined {
     return undefined;
   }
 
-  const altText = toPlainText(image.tokens) || image.title || "Image";
+  const title = image.title ? decodeEntities(image.title) : "";
+  const altText = toPlainText(image.tokens) || title || "Image";
 
   return {
     type: "image",
@@ -116,9 +117,9 @@ function toPlainText(tokens: Token[]): string {
         return toPlainText(token.tokens);
       }
 
-      return "text" in token && typeof token.text === "string"
-        ? token.text
-        : "";
+      const text =
+        "text" in token && typeof token.text === "string" ? token.text : "";
+      return isCodespan(token) ? text : decodeEntities(text);
     })
     .join("");
 }
@@ -262,7 +263,7 @@ const URL_LINKED_BY_SLACK = /^(?:https?:\/\/|mailto:)/i;
 
 function toUrl(href: string) {
   // marked leaves the entities of a URL as written: fine in mrkdwn, not here.
-  return cleanUrl(href.replaceAll("&amp;", "&"));
+  return cleanUrl(decodeEntities(href));
 }
 
 function isLink(token: Token): token is Tokens.Link {

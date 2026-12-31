@@ -487,6 +487,8 @@ const cases: SmokeCase[] = [
     payload: textFrom(
       [
         "Tom &amp; Jerry, 1 &lt; 2, say &quot;hi&quot;, &copy; 2026, a & b < c",
+        "non&nbsp;breaking, dash &mdash; it&#39;s &#x27;quoted&#x27; and so on&hellip;",
+        "Unknown: &foo; and not bold: &#60;b&#62;",
         "Inline code: `&amp;` and `<a>` and `a & b`",
         "```\n&amp; <b>bold</b> & <https://example.com>\n```",
       ].join("\n\n"),
@@ -497,9 +499,9 @@ const cases: SmokeCase[] = [
     expected: "accepted",
     payload: blocksFrom(
       [
-        "# A &amp; B and C & D",
-        `![E &amp; F](${IMAGE_URL})`,
-        "| G &amp; H | I & J |\n| - | - |\n| `&amp;` | <b>x</b> |",
+        "# A &amp; B and C & D &copy; &lt;",
+        `![E &amp; F &copy;](${IMAGE_URL})`,
+        "| G &amp; H &copy; | I & J |\n| - | - |\n| `&amp;` | <b>x</b> &mdash; |",
       ].join("\n\n"),
     ),
   },

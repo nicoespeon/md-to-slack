@@ -483,6 +483,12 @@ describe("Markdown to Slack blocks", () => {
     expect(result).toEqual([header("A & B: bold nested, code and the docs")]);
   });
 
+  test("renders an entity written in a header as its character, but not in code", () => {
+    const result = markdownToSlackBlocks("# &copy; A &amp; B &lt; `&copy;`");
+
+    expect(result).toEqual([header("© A & B < &copy;")]);
+  });
+
   test("renders an image alone in a header as an image block", () => {
     const result = markdownToSlackBlocks(
       "# ![A cat](https://example.com/cat.png)",
@@ -549,10 +555,12 @@ describe("Markdown to Slack blocks", () => {
 
     test("falls back on the title when the alt is empty", () => {
       const result = markdownToSlackBlocks(
-        '![](https://example.com/cat.png "A cat")',
+        '![](https://example.com/cat.png "A cat &copy;")',
       );
 
-      expect(result).toEqual([image("https://example.com/cat.png", "A cat")]);
+      expect(result).toEqual([
+        image("https://example.com/cat.png", "A cat ©"),
+      ]);
     });
 
     test("falls back on a default alt when it has no alt nor title", () => {
@@ -589,15 +597,18 @@ describe("Markdown to Slack blocks", () => {
       ]);
     });
 
-    test("decodes the ampersands of the URL", () => {
-      const result = markdownToSlackBlocks(
-        "![A cat](https://example.com/cat.png?w=1&amp;h=2)",
-      );
+    test.each(["&amp;", "&#38;"])(
+      "decodes the ampersands of the URL: %s",
+      (ampersand) => {
+        const result = markdownToSlackBlocks(
+          `![A cat](https://example.com/cat.png?w=1${ampersand}h=2)`,
+        );
 
-      expect(result).toEqual([
-        image("https://example.com/cat.png?w=1&h=2", "A cat"),
-      ]);
-    });
+        expect(result).toEqual([
+          image("https://example.com/cat.png?w=1&h=2", "A cat"),
+        ]);
+      },
+    );
 
     test.each([
       ["an uppercase extension", "https://example.com/cat.PNG"],
