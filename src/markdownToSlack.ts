@@ -19,7 +19,7 @@ const renderer = {
   },
 
   code(token) {
-    const text = token.text.replace(/\n$/, "");
+    const text = escapeMrkdwn(token.text.replace(/\n$/, ""));
     // No language on the fence: Slack displays it as a line of code.
     const codeBlock = `\`\`\`\n${text}\n\`\`\``;
     return endLineIfDirectlyFollowed(token, codeBlock);
@@ -146,7 +146,7 @@ const renderer = {
       .join("-|-");
 
     // Escaped after padding: Slack displays an entity as a single character.
-    const lines = [header, separator, ...body].map(escape);
+    const lines = [header, separator, ...body].map(escapeMrkdwn);
 
     const codeBlock = ["```", ...lines, "```"].join("\n");
 
@@ -177,7 +177,7 @@ const renderer = {
   },
 
   codespan(token) {
-    return token.raw;
+    return escapeMrkdwn(token.raw);
   },
 
   br() {
@@ -207,13 +207,13 @@ const renderer = {
   },
 
   text(token) {
-    return escape(decodeEntities(token.text));
+    return escapeMrkdwn(decodeEntities(token.text));
   },
 
   // #endregion
 } satisfies MarkedExtension["renderer"];
 
-function escape(text: string) {
+function escapeMrkdwn(text: string) {
   return (
     text
       // Escaped characters: https://api.slack.com/reference/surfaces/formatting#escaping

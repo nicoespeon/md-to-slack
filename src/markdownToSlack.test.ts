@@ -234,12 +234,23 @@ console.log(some);
     });
 
     test.each([
-      { code: "inline code", markdown: "`&amp;`" },
-      { code: "a code block", markdown: "```\n&amp;\n```" },
-    ])("leaves an entity written in $code as it is", ({ markdown }) => {
-      const result = markdownToSlack(markdown);
-      expect(result).toBe(markdown);
-    });
+      {
+        code: "inline code",
+        markdown: "`&amp; <a>`",
+        expected: "`&amp;amp; &lt;a&gt;`",
+      },
+      {
+        code: "a code block",
+        markdown: "```\n&amp; <a>\n```",
+        expected: "```\n&amp;amp; &lt;a&gt;\n```",
+      },
+    ])(
+      "escapes the characters Slack interprets in $code, an entity included",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
 
     test("supports 4-space indentation", () => {
       const result = markdownToSlack(`Here is some code:
