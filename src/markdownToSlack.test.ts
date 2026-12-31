@@ -448,6 +448,17 @@ a &gt; b    | more
 \`\`\``);
     });
 
+    test("breaks a code fence written in a cell, which would close the code block", () => {
+      const result = markdownToSlack(`| Fence |
+|-------|
+| \`\` \`\`\` \`\` |`);
+      expect(result).toBe(`\`\`\`
+Fence
+-----
+\`\`\u200b\`
+\`\`\``);
+    });
+
     test("counts an entity written in a cell as a single character, but not in code", () => {
       const result = markdownToSlack(`| Written | Shown |
 |---------|-------|

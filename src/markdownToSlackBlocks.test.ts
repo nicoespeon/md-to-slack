@@ -285,6 +285,20 @@ describe("Markdown to Slack blocks", () => {
     expect(result).toEqual([header("A & B: bold nested, code and the docs")]);
   });
 
+  test("renders an image alone in a header as an image block", () => {
+    const result = markdownToSlackBlocks(
+      "# ![A cat](https://example.com/cat.png)",
+    );
+
+    expect(result).toEqual([image("https://example.com/cat.png", "A cat")]);
+  });
+
+  test("keeps the hard line break of a heading written on several lines", () => {
+    const result = markdownToSlackBlocks("Title  \nmore\n===");
+
+    expect(result).toEqual([header("Title\nmore")]);
+  });
+
   test("keeps a heading over 150 characters in the text", () => {
     const longestHeader = "a".repeat(150);
     const tooLong = "b".repeat(151);
@@ -544,6 +558,12 @@ describe("Markdown to Slack blocks", () => {
         section("a".repeat(3000)),
         section("a".repeat(1000)),
       ]);
+    });
+
+    test("cuts a line that is too long before the escaped character it would cut in half", () => {
+      const result = markdownToSlackBlocks(`${"a".repeat(2998)}&b`);
+
+      expect(result).toEqual([section("a".repeat(2998)), section("&amp;b")]);
     });
 
     test("cuts a line of code that is too long, leaving room for the fences", () => {
