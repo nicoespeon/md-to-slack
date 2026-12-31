@@ -372,6 +372,25 @@ const cases: SmokeCase[] = [
     ),
   },
   {
+    name: "text: list leftovers",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "- item with",
+        "  a continuation line",
+        "  - nested item with",
+        "    a continuation line",
+        "- - nested list on the marker line",
+        "  - second nested item",
+        "- <div>html block</div>",
+        "  - nested list after html",
+        "",
+        "1. ordered item with",
+        "   a continuation line",
+      ].join("\n"),
+    ),
+  },
+  {
     name: "text: blocks written without a blank line between them",
     expected: "accepted",
     payload: textFrom(
