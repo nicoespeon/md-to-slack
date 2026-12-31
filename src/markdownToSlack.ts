@@ -194,7 +194,7 @@ const renderer = {
     const text = onOneLine(
       this.parser.parseInline(unwrapLinksAndImages(token.tokens)),
     );
-    const url = cleanUrl(token.href);
+    const url = toMrkdwnUrl(token.href);
 
     return url === text || url === `mailto:${text}` || !text
       ? `<${url}>`
@@ -203,7 +203,7 @@ const renderer = {
 
   image(token) {
     // mrkdwn can't display images, so we link to them. Use Slack Block Kit to show them.
-    const url = cleanUrl(token.href);
+    const url = toMrkdwnUrl(token.href);
     const altText = onOneLine(
       this.parser.parseInline(unwrapLinksAndImages(token.tokens)),
     );
@@ -319,6 +319,11 @@ function toPlainText(tokens: Token[], parser: Parser) {
   });
 
   return parser.parseInline(tokens, plainTextRenderer);
+}
+
+// Decoded first: marked leaves the entities of a URL as written.
+function toMrkdwnUrl(href: string) {
+  return escapeMrkdwn(cleanUrl(decodeEntities(href)));
 }
 
 export function cleanUrl(href: string) {

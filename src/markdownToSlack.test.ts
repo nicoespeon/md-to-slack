@@ -108,6 +108,32 @@ describe("Markdown to Slack", () => {
       );
       expect(result).toBe("<http://www.example.com|This message is a link>");
     });
+
+    test.each([
+      {
+        url: "a link",
+        markdown: "[a](https://x.io/?a=1&b=2)",
+        expected: "<https://x.io/?a=1&amp;b=2|a>",
+      },
+      {
+        url: "a link written with the entity",
+        markdown: "[a](https://x.io/?a=1&amp;b=2)",
+        expected: "<https://x.io/?a=1&amp;b=2|a>",
+      },
+      {
+        url: "an autolink",
+        markdown: "<https://x.io/?a=1&b=2>",
+        expected: "<https://x.io/?a=1&amp;b=2>",
+      },
+      {
+        url: "an image",
+        markdown: "![a](https://x.io/a.png?a=1&b=2)",
+        expected: "<https://x.io/a.png?a=1&amp;b=2|a>",
+      },
+    ])("escapes the & in the URL of $url", ({ markdown, expected }) => {
+      const result = markdownToSlack(markdown);
+      expect(result).toBe(expected);
+    });
   });
 
   describe("converts paragraphs to Slack syntax", () => {
