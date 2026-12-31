@@ -19,17 +19,17 @@ const renderer = {
   },
 
   code(token) {
-    const text = token.text.replace(/\n$/, "");
+    const text = escapeMrkdwn(token.text.replace(/\n$/, ""));
     // No language on the fence: Slack displays it as a line of code.
     const codeBlock = `\`\`\`\n${text}\n\`\`\``;
     return endLineIfDirectlyFollowed(token, codeBlock);
   },
 
   blockquote(token) {
-    const quote = token.tokens
-      .map((t) => ("> " + this.parser.parse([t])).trim())
+    const content = token.tokens
+      .map((t) => this.parser.parse([t]).trimEnd())
       .join("\n");
-    return endLineIfDirectlyFollowed(token, quote);
+    return endLineIfDirectlyFollowed(token, quoteEveryLine(content));
   },
 
   html(token) {
@@ -44,7 +44,7 @@ const renderer = {
     // Since marked 18, a blank line after a heading is its own space token.
     const isFollowedByBlankLine = !token.raw.endsWith("\n");
     const text = this.parser.parseInline(unwrapBold(token.tokens));
-    const boldText = text ? `*${text}*` : "";
+    const boldText = markEachLine(text, "*");
     return isFollowedByBlankLine ? boldText : `${boldText}\n\n`;
   },
 
@@ -146,9 +146,7 @@ const renderer = {
       .join("-|-");
 
     // Escaped after padding: Slack displays an entity as a single character.
-    const lines = [header, separator, ...body].map((line) =>
-      this.text({ type: "text", raw: line, text: line }),
-    );
+    const lines = [header, separator, ...body].map(escapeMrkdwn);
 
     const codeBlock = ["```", ...lines.map(breakCodeFences), "```"].join("\n");
 
@@ -170,29 +168,31 @@ const renderer = {
 
   strong(token) {
     const text = this.parser.parseInline(token.tokens);
-    return `*${text}*`;
+    return markEachLine(text, "*");
   },
 
   em(token) {
     const text = this.parser.parseInline(token.tokens);
-    return `_${text}_`;
+    return markEachLine(text, "_");
   },
 
   codespan(token) {
-    return token.raw;
+    return escapeMrkdwn(token.raw);
   },
 
   br() {
-    return "";
+    return "\n";
   },
 
   del(token) {
     const text = this.parser.parseInline(token.tokens);
-    return `~${text}~`;
+    return markEachLine(text, "~");
   },
 
   link(token) {
-    const text = this.parser.parseInline(unwrapLinksAndImages(token.tokens));
+    const text = onOneLine(
+      this.parser.parseInline(unwrapLinksAndImages(token.tokens)),
+    );
     const url = cleanUrl(token.href);
 
     return url === text || url === `mailto:${text}` || !text
@@ -203,32 +203,67 @@ const renderer = {
   image(token) {
     // mrkdwn can't display images, so we link to them. Use Slack Block Kit to show them.
     const url = cleanUrl(token.href);
-    const altText = this.parser.parseInline(unwrapLinksAndImages(token.tokens));
+    const altText = onOneLine(
+      this.parser.parseInline(unwrapLinksAndImages(token.tokens)),
+    );
 
     return altText ? `<${url}|${altText}>` : `<${url}>`;
   },
 
   text(token) {
-    return (
-      token.text
-        // Escaped characters: https://api.slack.com/reference/surfaces/formatting#escaping
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-    );
+    return escapeMrkdwn(decodeEntities(token.text));
   },
 
   // #endregion
 } satisfies MarkedExtension["renderer"];
+
+function escapeMrkdwn(text: string) {
+  return (
+    text
+      // Escaped characters: https://api.slack.com/reference/surfaces/formatting#escaping
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+  );
+}
+
+// marked keeps a named entity as written, when it stands for a character.
+function decodeEntities(text: string) {
+  return text
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&amp;", "&");
+}
 
 function endLineIfDirectlyFollowed(token: Token, block: string) {
   const isDirectlyFollowedByBlock = token.raw.endsWith("\n");
   return isDirectlyFollowedByBlock ? `${block}\n` : block;
 }
 
+// Slack quotes one line at a time, except in a code block where it displays the marker.
+function quoteEveryLine(text: string) {
+  return text.replace(/^(?:.*```\n[\s\S]*?\n```|.*)$/gm, (line) =>
+    line ? `> ${line}` : ">",
+  );
+}
+
 // Slack doesn't render bold nested in bold.
 function unwrapBold(tokens: Token[]) {
   return unwrap(tokens, ["strong"]);
+}
+
+// Slack doesn't continue formatting on the next line.
+function markEachLine(text: string, marker: string) {
+  return text
+    .split("\n")
+    .map((line) => (line ? `${marker}${line}${marker}` : line))
+    .join("\n");
+}
+
+// Slack doesn't continue a link on the next line.
+function onOneLine(text: string) {
+  return text.replaceAll("\n", " ");
 }
 
 function indent(text: string) {
@@ -274,6 +309,9 @@ function breakCodeFences(line: string) {
 function toPlainText(tokens: Token[], parser: Parser) {
   const plainTextRenderer: TextRenderer = Object.assign(new TextRenderer(), {
     parser,
+    text(token: Tokens.Text | Tokens.Escape) {
+      return decodeEntities(token.text);
+    },
     link(token: Tokens.Link) {
       const text = parser.parseInline(token.tokens, plainTextRenderer);
       const url = cleanUrl(token.href);
@@ -315,6 +353,19 @@ function unwrap(tokens: Token[], types: Token["type"][]): Token[] {
 
 marked.use({ renderer });
 
+/**
+ * Converts Markdown into a mrkdwn string, to use wherever Slack takes mrkdwn.
+ *
+ * What mrkdwn can't render is converted to the closest equivalent: headings
+ * in bold, images as links, tables as aligned text in a code block.
+ *
+ * The string is not split: keeping it within the limit of the Slack field
+ * you send it to is left to you.
+ *
+ * @example
+ * markdownToSlack("Hello **World**!");
+ * // => "Hello *World*!"
+ */
 export function markdownToSlack(markdown: string): string {
   return marked
     .parse(markdown, {

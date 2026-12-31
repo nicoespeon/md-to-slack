@@ -6,6 +6,26 @@ import {
   renderPlainText,
 } from "./markdownToSlack.js";
 
+/**
+ * Converts Markdown into Block Kit blocks, to pass as the `blocks` of a
+ * Slack message.
+ *
+ * Top-level headings, tables, images and horizontal rules get a block of
+ * their own. The rest is rendered as mrkdwn in `section` blocks.
+ *
+ * Blocks fit the limits of Slack: long text is split into several sections,
+ * and a header or a table that is too big is rendered as mrkdwn instead.
+ *
+ * Left to you: a message can't have more than 50 blocks, and Slack rejects
+ * a message when it can't download one of its images.
+ *
+ * @example
+ * markdownToSlackBlocks("# Report\n\nSales are **up**.");
+ * // => [
+ * //   { type: "header", text: { type: "plain_text", text: "Report" } },
+ * //   { type: "section", text: { type: "mrkdwn", text: "Sales are *up*." } },
+ * // ]
+ */
 export function markdownToSlackBlocks(markdown: string): SlackBlock[] {
   return groupConsecutiveText(lexMarkdown(markdown)).flatMap((group) =>
     group.kind === "text" ? toSections(group.tokens) : [group.block],
@@ -269,6 +289,16 @@ function toSection(text: string): SectionBlock {
   return { type: "section", text: { type: "mrkdwn", text } };
 }
 
+/**
+ * A block returned by `markdownToSlackBlocks()`.
+ *
+ * It is our own type, so the library doesn't depend on a Slack package. It
+ * is checked against the official types of Slack: you can pass these blocks
+ * as-is to `@slack/web-api` or bolt.
+ *
+ * @example
+ * const blocks: SlackBlock[] = markdownToSlackBlocks(markdown);
+ */
 export type SlackBlock =
   | SectionBlock
   | HeaderBlock

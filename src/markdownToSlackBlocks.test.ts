@@ -109,6 +109,14 @@ describe("Markdown to Slack blocks", () => {
     ]);
   });
 
+  test("renders an entity written in a cell of a table as its character", () => {
+    const markdown = ["| A &amp; B |", "| - |", "| `&amp;` |"].join("\n");
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([table([["A & B"], ["&amp;"]])]);
+  });
+
   test("aligns the columns of a table like the Markdown does", () => {
     const markdown = [
       "| a | b | c | d |",

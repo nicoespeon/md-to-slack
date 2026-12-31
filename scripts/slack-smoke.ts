@@ -408,6 +408,62 @@ const cases: SmokeCase[] = [
       ].join("\n"),
     ),
   },
+  {
+    name: "text: quotes spanning several lines",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "> first line of the quote\n> second line of the quote",
+        "> - item in the quote\n> - other item in the quote",
+        "> first paragraph of the quote\n>\n> second paragraph of the quote",
+        "> ```\n> code in the quote\n> ```",
+        "Paragraph after the quotes",
+      ].join("\n\n"),
+    ),
+  },
+  {
+    name: "probe: code block in a quote, every line marked (hand-built)",
+    expected: "unknown",
+    payload: {
+      text: "> ```\n> code in the quote\n> ```\n\nParagraph after the quote",
+    },
+  },
+  {
+    name: "text: entities written in the Markdown",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "Tom &amp; Jerry, 1 &lt; 2, say &quot;hi&quot;, &copy; 2026, a & b < c",
+        "Inline code: `&amp;` and `<a>` and `a & b`",
+        "```\n&amp; <b>bold</b> & <https://example.com>\n```",
+      ].join("\n\n"),
+    ),
+  },
+  {
+    name: "blocks: entities in a header, an alt and table cells",
+    expected: "accepted",
+    payload: blocksFrom(
+      [
+        "# A &amp; B and C & D",
+        `![E &amp; F](${IMAGE_URL})`,
+        "| G &amp; H | I & J |\n| - | - |\n| `&amp;` | <b>x</b> |",
+      ].join("\n\n"),
+    ),
+  },
+  {
+    name: "text: hard line breaks",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "plain one  \nplain two",
+        "**bold one  \nbold two**",
+        "_italic one  \nitalic two_",
+        "~~struck one  \nstruck two~~",
+        "[link one  \nlink two](https://example.com)",
+        "- item one  \n  item two",
+      ].join("\n\n"),
+    ),
+  },
 ];
 
 type SmokeCase = {

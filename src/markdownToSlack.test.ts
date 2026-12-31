@@ -11,6 +11,20 @@ describe("Markdown to Slack", () => {
     expect(result).toBe("Hello &amp; &lt;&lt; World &gt;&gt;");
   });
 
+  test.each([
+    { markdown: "Tom &amp; Jerry", expected: "Tom &amp; Jerry" },
+    { markdown: "1 &lt; 2", expected: "1 &lt; 2" },
+    { markdown: "2 &gt; 1", expected: "2 &gt; 1" },
+    { markdown: "say &quot;hi&quot;", expected: 'say "hi"' },
+    { markdown: "write &amp;lt; for <", expected: "write &amp;lt; for &lt;" },
+  ])(
+    "keeps an entity written in the Markdown as a single character: $markdown",
+    ({ markdown, expected }) => {
+      const result = markdownToSlack(markdown);
+      expect(result).toBe(expected);
+    },
+  );
+
   describe("converts bold to Slack syntax", () => {
     test("supports **", () => {
       const result = markdownToSlack("Hello **world**! How are **you**?");
@@ -152,6 +166,56 @@ Hello world!`);
       const result = markdownToSlack("Hello<br />world<br />!");
       expect(result).toBe("Hello\nworld\n!");
     });
+
+    test("keeps a hard line-break", () => {
+      const result = markdownToSlack("Hello  \nworld!");
+      expect(result).toBe("Hello\nworld!");
+    });
+
+    // Slack doesn't continue formatting on the next line.
+    test.each([
+      {
+        formatting: "bold",
+        markdown: "**one  \ntwo**",
+        expected: "*one*\n*two*",
+      },
+      {
+        formatting: "italic",
+        markdown: "_one  \ntwo_",
+        expected: "_one_\n_two_",
+      },
+      {
+        formatting: "strikethrough",
+        markdown: "~~one  \ntwo~~",
+        expected: "~one~\n~two~",
+      },
+      {
+        formatting: "bold around an italic",
+        markdown: "**a _one  \ntwo_ b**",
+        expected: "*a _one_*\n*_two_ b*",
+      },
+      {
+        formatting: "heading with a <br>",
+        markdown: "# one<br>two",
+        expected: "*one*\n*two*",
+      },
+      {
+        formatting: "bold with a <br>",
+        markdown: "**one<br>two**",
+        expected: "*one*\n*two*",
+      },
+    ])(
+      "marks each line of a $formatting split by a line-break",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
+    test("replaces a hard line-break with a space in a link text", () => {
+      const result = markdownToSlack("[one  \ntwo](https://example.com)");
+      expect(result).toBe("<https://example.com|one two>");
+    });
   });
 
   describe("converts blockquotes to Slack syntax", () => {
@@ -169,11 +233,53 @@ Hello world!`);
 > How are you?`);
     });
 
+    test("keeps every line of a paragraph in the quote", () => {
+      const result = markdownToSlack(`> one
+> two`);
+      expect(result).toBe(`> one
+> two`);
+    });
+
+    test("keeps every line of a list in the quote, with its indentation", () => {
+      const result = markdownToSlack(`> - a
+>   - b
+> - c`);
+      expect(result).toBe(`> - a
+>   - b
+> - c`);
+    });
+
+    test("leaves the lines of a code block unmarked, which Slack would display", () => {
+      const result = markdownToSlack(`> \`\`\`
+> first
+> \`\`\`
+> between
+> \`\`\`
+> second
+> \`\`\``);
+      expect(result).toBe(`> \`\`\`
+first
+\`\`\`
+> between
+> \`\`\`
+second
+\`\`\``);
+    });
+
     test("supports nested blockquotes", () => {
       const result = markdownToSlack(`> Hello world!
 > > How are you?`);
       expect(result).toBe(`> Hello world!
 > > How are you?`);
+    });
+
+    test("leaves the lines of a code block unmarked in a nested blockquote", () => {
+      const result = markdownToSlack(`> > \`\`\`
+> > code
+> > \`\`\``);
+      expect(result).toBe(`> > \`\`\`
+code
+\`\`\``);
     });
 
     test("supports blockquotes with other elements", () => {
@@ -218,6 +324,25 @@ console.log(some);
       );
       expect(result).toBe("This is a sentence with some `inline *code*` in it");
     });
+
+    test.each([
+      {
+        code: "inline code",
+        markdown: "`&amp; <a>`",
+        expected: "`&amp;amp; &lt;a&gt;`",
+      },
+      {
+        code: "a code block",
+        markdown: "```\n&amp; <a>\n```",
+        expected: "```\n&amp;amp; &lt;a&gt;\n```",
+      },
+    ])(
+      "escapes the characters Slack interprets in $code, an entity included",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
 
     test("supports 4-space indentation", () => {
       const result = markdownToSlack(`Here is some code:
@@ -331,6 +456,19 @@ a &gt; b    | more
 Fence
 -----
 \`\`\u200b\`
+\`\`\``);
+    });
+
+    test("counts an entity written in a cell as a single character, but not in code", () => {
+      const result = markdownToSlack(`| Written | Shown |
+|---------|-------|
+| A &amp; B | A & B |
+| \`&amp;\` | &amp; |`);
+      expect(result).toBe(`\`\`\`
+Written | Shown
+--------|------
+A &amp; B   | A &amp; B
+&amp;amp;   | &amp;
 \`\`\``);
     });
 
