@@ -43,7 +43,8 @@ function toImageBlock(token: Token): ImageBlock | undefined {
   // marked leaves the entities of a URL as written: fine in mrkdwn, not here.
   const url = cleanUrl(image.href.replaceAll("&amp;", "&"));
   const isAcceptedBySlack =
-    /^https?:\/\//i.test(url) && url.length <= MAX_IMAGE_URL_LENGTH;
+    IMAGE_URL_DISPLAYED_BY_SLACK.test(url) &&
+    url.length <= MAX_IMAGE_URL_LENGTH;
   if (!isAcceptedBySlack) {
     return undefined;
   }
@@ -57,6 +58,9 @@ function toImageBlock(token: Token): ImageBlock | undefined {
   };
 }
 
+// Slack rejects the whole message when it can't display one of its images.
+const IMAGE_URL_DISPLAYED_BY_SLACK =
+  /^https?:\/\/[^/?#]+\/[^?#]*\.(?:png|jpe?g|gif)(?:[?#]|$)/i;
 const MAX_IMAGE_URL_LENGTH = 3000;
 const MAX_IMAGE_ALT_TEXT_LENGTH = 2000;
 
