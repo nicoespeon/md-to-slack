@@ -55,8 +55,9 @@ const renderer = {
 
   list(token) {
     // The item separates its own blocks, so a block must not end its own line.
+    // Except a lone <br>, which is nothing but its line break.
     const parseBlock = (block: Token) =>
-      this.parser.parse([block]).replace(/\n$/, "");
+      this.parser.parse([block]).replace(/(?<=[^])\n$/, "");
 
     /**
      * Parse list item content, handling both inline formatting and nested blocks.
@@ -81,9 +82,6 @@ const renderer = {
             return continuesMarkerLine
               ? nestedList
               : `\n${markerIndent}${nestedList}`;
-          } else if (t.type === "html") {
-            // An HTML block renders its own line breaks.
-            return alignUnderMarker(this.parser.parse([t]), markerIndent);
           }
 
           const isParagraph = t.type === "paragraph" || t.type === "text";
@@ -94,11 +92,13 @@ const renderer = {
               ? this.parser.parseInline(t.tokens)
               : parseBlock(t);
 
-          if (continuesMarkerLine) {
-            return isParagraph ? alignUnderMarker(block, markerIndent) : block;
+          const isAligned = isParagraph || t.type === "html";
+          // A <br> breaks the line itself.
+          if (continuesMarkerLine || block.startsWith("\n")) {
+            return isAligned ? alignUnderMarker(block, markerIndent) : block;
           }
 
-          const ownLines = isParagraph
+          const ownLines = isAligned
             ? `${markerIndent}${alignUnderMarker(block, markerIndent)}`
             : block;
           return previous.type === "space" ? ownLines : `\n${ownLines}`;

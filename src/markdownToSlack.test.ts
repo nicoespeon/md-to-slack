@@ -1091,6 +1091,30 @@ x | y
       },
     );
 
+    test.each([
+      {
+        position: "after the text of the item",
+        markdown: "- a\n  <div>x</div>\n- b",
+        expected: "• a\n  <div>x</div>\n• b",
+      },
+      {
+        position: "after a blank line",
+        markdown: "- a\n\n  <div>x</div>\n- b",
+        expected: "• a\n\n  <div>x</div>\n• b",
+      },
+      {
+        position: "before a nested list",
+        markdown: "- <!-- c -->\n  - a",
+        expected: "• <!-- c -->\n  • a",
+      },
+    ])(
+      "puts an HTML block on its own line under the item when it is $position",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
     test("keeps a block on its own line when it directly follows a list", () => {
       const result = markdownToSlack(`- a
 # Hello world!`);
