@@ -401,6 +401,13 @@ const cases: SmokeCase[] = [
       ].join("\n\n"),
     ),
   },
+  {
+    name: "probe: code block in a quote, every line marked (hand-built)",
+    expected: "unknown",
+    payload: {
+      text: "> ```\n> code in the quote\n> ```\n\nParagraph after the quote",
+    },
+  },
 ];
 
 type SmokeCase = {
