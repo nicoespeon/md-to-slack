@@ -115,7 +115,7 @@ A few remarks:
 - Only top-level elements become blocks. A table or an image nested in a list or a quote is rendered as mrkdwn.
 - `###` headings and deeper are rendered in bold, so your message keeps two levels of titles.
 - Table cells are plain text for now: formatting is dropped and links are written `text (url)`. See [#91](https://github.com/nicoespeon/md-to-slack/issues/91).
-- Slack only displays png, jpg and gif images, from a public URL.
+- An image becomes a block only when its URL ends in `.png`, `.jpg`, `.jpeg` or `.gif`, the formats Slack displays. Any other image is rendered as a link.
 
 #### Slack limits
 
@@ -125,7 +125,10 @@ Slack rejects blocks that are too big. `markdownToSlackBlocks()` handles these l
 - A `header` is limited to 150 characters. A longer heading is rendered in bold instead.
 - A `table` is limited to 100 rows and 20 columns, and all the tables of a message to 10,000 characters. A table that doesn't fit is rendered as aligned text in a code block instead.
 
-One limit is left to you: a message can't have more than 50 blocks. If your Markdown can get that long, split the returned array into several messages.
+Two limits are left to you:
+
+- A message can't have more than 50 blocks. If your Markdown can get that long, split the returned array into several messages.
+- Slack downloads the images when you post the message. If one can't be reached, like a dead or private link, Slack rejects the whole message.
 
 #### TypeScript
 
