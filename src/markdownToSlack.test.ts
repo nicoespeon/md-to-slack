@@ -535,6 +535,33 @@ x     | y   | z
       },
     );
 
+    test.each([
+      { list: "a list", markdown: "- - a", expected: "- - a" },
+      {
+        list: "a list in an ordered item",
+        markdown: "1. - a",
+        expected: "1. - a",
+      },
+      { list: "an ordered list", markdown: "- 1. a", expected: "- 1. a" },
+      { list: "lists", markdown: "- - - a", expected: "- - - a" },
+      {
+        list: "a list of 2 items, aligned,",
+        markdown: "- - a\n  - b\n- c",
+        expected: "- - a\n  - b\n- c",
+      },
+      {
+        list: "a list of 2 items, aligned in an ordered item,",
+        markdown: "1. - a\n   - b\n2. c",
+        expected: "1. - a\n   - b\n2. c",
+      },
+    ])(
+      "starts $list nested at the start of an item on the marker line",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
     test("indents the second paragraph of an item", () => {
       const result = markdownToSlack(`- a
 

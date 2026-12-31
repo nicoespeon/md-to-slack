@@ -69,11 +69,16 @@ const renderer = {
       // Process text tokens' inline children for proper formatting
       return itemTokens
         .map((t, i) => {
+          const previous = itemTokens[i - 1];
+          const continuesMarkerLine = !previous || previous.type === "checkbox";
+
           if (t.type === "space") {
             const isBeforeNestedList = itemTokens[i + 1]?.type === "list";
             return isBeforeNestedList ? "" : t.raw;
           } else if (t.type === "list") {
-            return `\n${indent(parseBlock(t))}`;
+            return continuesMarkerLine
+              ? indentContinuationLines(parseBlock(t), markerIndent)
+              : `\n${indent(parseBlock(t))}`;
           } else if (t.type === "html") {
             // An HTML block renders its own line breaks.
             return this.parser.parse([t]);
@@ -87,8 +92,6 @@ const renderer = {
               ? this.parser.parseInline(t.tokens)
               : parseBlock(t);
 
-          const previous = itemTokens[i - 1];
-          const continuesMarkerLine = !previous || previous.type === "checkbox";
           if (continuesMarkerLine) {
             return isParagraph
               ? indentContinuationLines(block, markerIndent)
