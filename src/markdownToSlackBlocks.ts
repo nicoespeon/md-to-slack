@@ -220,11 +220,24 @@ function splitOnLines(lines: string[], maxLength: number) {
   ).map((group) => group.join("\n"));
 }
 
-function cutLine(line: string, maxLength: number) {
-  const pieceCount = Math.max(1, Math.ceil(line.length / maxLength));
-  return Array.from({ length: pieceCount }, (_, index) =>
-    line.slice(index * maxLength, (index + 1) * maxLength),
-  );
+function cutLine(line: string, maxLength: number): string[] {
+  if (line.length <= maxLength) {
+    return [line];
+  }
+
+  const cut = findCutOutsideEntity(line, maxLength);
+  return [line.slice(0, cut), ...cutLine(line.slice(cut), maxLength)];
+}
+
+const ESCAPED_CHARACTER = /^&(?:amp|lt|gt);/;
+
+// Half an entity shows as garbage in Slack: `&a` then `mp;`.
+function findCutOutsideEntity(line: string, maxLength: number) {
+  const entityStart = line.slice(0, maxLength).search(/&[a-z]*$/);
+  const cutsAnEntity =
+    entityStart > 0 && ESCAPED_CHARACTER.test(line.slice(entityStart));
+
+  return cutsAnEntity ? entityStart : maxLength;
 }
 
 function joinBlocks(blocks: MarkdownBlock[]) {
