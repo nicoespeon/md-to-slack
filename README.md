@@ -59,6 +59,7 @@ Both take a Markdown string. Here is how they differ:
 - The language of a code block is dropped, because Slack would display it as a line of code.
 - Horizontal rules (`---`) are left as written.
 - HTML tags are shown as written, except `<br>` which is a line break.
+- HTML entities like `&copy;` are converted into their character.
 
 ### 🧩 Block Kit output
 
@@ -118,6 +119,7 @@ A few remarks:
 
 - Only top-level elements become blocks. A table or an image nested in a list or a quote is rendered as mrkdwn.
 - `###` headings and deeper are rendered in bold, so your message keeps two levels of titles.
+- An image alone in a `#` or `##` heading becomes an `image` block too.
 - The cells of a `table` block keep their bold, italic, strikethrough, inline code and links. An image in a cell is a link to the image. A link that is not a web or email address is written `text (url)`.
 - Any other image is rendered as a link: `.png`, `.jpg`, `.jpeg` and `.gif` are the formats Slack displays.
 
@@ -125,7 +127,7 @@ A few remarks:
 
 Slack rejects blocks that are too big. `markdownToSlackBlocks()` handles these limits for you:
 
-- A `section` is limited to 3,000 characters. Longer text is split into several sections.
+- A `section` is limited to 3,000 characters. Longer text is split into several sections, between two lines when it can, between two words otherwise.
 - A `header` is limited to 150 characters. A longer heading is rendered in bold instead.
 - A `table` is limited to 100 rows and 20 columns, and all the tables of a message to 10,000 characters. A table that doesn't fit is rendered as aligned text in a code block instead.
 
