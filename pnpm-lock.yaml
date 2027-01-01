@@ -19,8 +19,8 @@ importers:
         specifier: ^9.18.0
         version: 9.39.5
       '@slack/types':
-        specifier: 3.3.0
-        version: 3.3.0
+        specifier: 3.6.0
+        version: 3.6.0
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.12
@@ -852,8 +852,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@slack/types@3.3.0':
-    resolution: {integrity: sha512-11r2kM9Zy/UlaV6OwPibZueVlyNJ5xtHEHK/iYDnPLyhQcxRtsifNAwNhJ1Lm0nszW4jrWCHThXCHCNJC/hvqg==}
+  '@slack/types@3.6.0':
+    resolution: {integrity: sha512-6It3maxpJFEwTyAJV8JN1ndz8egTo/p94+GnMvUB6v1g3oA872TUUDzyHg9u277F2819szodSpmXpNHeOYmwsA==}
     engines: {node: '>= 20', npm: '>=9.6.4'}
 
   '@types/chai@5.2.3':
@@ -2544,7 +2544,7 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.71.1':
     optional: true
 
-  '@slack/types@3.3.0': {}
+  '@slack/types@3.6.0': {}
 
   '@types/chai@5.2.3':
     dependencies:
