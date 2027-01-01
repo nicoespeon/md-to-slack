@@ -8,3 +8,24 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    open-pull-requests-limit: 10
+    # Leave time for broken or malicious releases to get caught, since we auto-merge
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+      # Their major versions go together
+      eslint:
+        patterns:
+          - "eslint"
+          - "@eslint/js"
+        update-types:
+          - "major"
+    ignore:
+      # typescript-eslint doesn't support TS 7 yet
+      - dependency-name: "typescript"
+        versions:
+          - ">= 7"
