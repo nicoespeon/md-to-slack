@@ -53,8 +53,8 @@
     "prettier-plugin-curly": "^0.4.1",
     "prettier-plugin-packagejson": "^3.0.0",
     "prettier-plugin-sh": "^0.18.0",
-    "tsup": "^8.3.5",
-    "typescript": "^5.7.3",
+    "tsup": "9.0.0",
+    "typescript": "6.0.3",
     "typescript-eslint": "^8.20.0",
     "vitest": "^5.1.2"
   },
