@@ -286,6 +286,16 @@ describe("Markdown to Slack blocks", () => {
     ]);
   });
 
+  test("drops the spaces around a <br> in a cell of a table", () => {
+    const markdown = ["| Steps |", "| - |", "| one <br> two |"].join("\n");
+
+    const result = markdownToSlackBlocks(markdown);
+
+    expect(result).toEqual([
+      table([["Steps"], [richText({ type: "text", text: "one\ntwo" })]]),
+    ]);
+  });
+
   test("renders the other HTML of a cell of a table as written", () => {
     const markdown = ["| Name |", "| - |", "| <b>Alice</b> |"].join("\n");
 
@@ -503,6 +513,27 @@ describe("Markdown to Slack blocks", () => {
     expect(result).toEqual([header("Title\nmore")]);
   });
 
+  test.each(["Title<br>more\n===", "# Title<br/>more", "# Title<br />more"])(
+    "renders the <br> of the heading %j as a line break",
+    (markdown) => {
+      const result = markdownToSlackBlocks(markdown);
+
+      expect(result).toEqual([header("Title\nmore")]);
+    },
+  );
+
+  test("drops a <br> at the end of a header", () => {
+    const result = markdownToSlackBlocks("# Title<br>");
+
+    expect(result).toEqual([header("Title")]);
+  });
+
+  test("drops the spaces around a <br> in a header", () => {
+    const result = markdownToSlackBlocks("# Title <br> more");
+
+    expect(result).toEqual([header("Title\nmore")]);
+  });
+
   test("keeps a heading over 150 characters in the text", () => {
     const longestHeader = "a".repeat(150);
     const tooLong = "b".repeat(151);
@@ -551,6 +582,15 @@ describe("Markdown to Slack blocks", () => {
       );
 
       expect(result).toEqual([image("https://example.com/cat.png", "A & B c")]);
+    });
+
+    test.each([
+      "![A<br>cat](https://example.com/cat.png)",
+      "![A  \ncat](https://example.com/cat.png)",
+    ])("replaces the line break of the alt of %j with a space", (markdown) => {
+      const result = markdownToSlackBlocks(markdown);
+
+      expect(result).toEqual([image("https://example.com/cat.png", "A cat")]);
     });
 
     test("falls back on the title when the alt is empty", () => {

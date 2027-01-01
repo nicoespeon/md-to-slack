@@ -73,7 +73,8 @@ function toImageBlock(inlineTokens: Token[]): ImageBlock | undefined {
   }
 
   const title = image.title ? decodeEntities(image.title) : "";
-  const altText = toPlainText(image.tokens) || title || "Image";
+  const alt = toPlainText(image.tokens).replaceAll("\n", " ");
+  const altText = alt || title || "Image";
 
   return {
     type: "image",
@@ -100,7 +101,8 @@ const MAX_HEADER_DEPTH = 2;
 const MAX_HEADER_TEXT_LENGTH = 150;
 
 function toHeader(heading: Tokens.Heading): HeaderBlock | undefined {
-  const text = toPlainText(heading.tokens);
+  // A <br> at an end of the heading would leave an empty line.
+  const text = toPlainText(heading.tokens).trim();
   return text.length >= 1 && text.length <= MAX_HEADER_TEXT_LENGTH
     ? { type: "header", text: { type: "plain_text", text } }
     : undefined;
@@ -229,10 +231,12 @@ function toSpans(tokens: Token[], format: Format): Span[] {
       );
     }
 
+    if (token.type === "br") {
+      return [{ ...format, text: "\n" }];
+    }
+
     if (token.type === "html") {
-      return [
-        { ...format, text: LINE_BREAK_TAG.test(token.raw) ? "\n" : token.raw },
-      ];
+      return [{ ...format, text: token.raw }];
     }
 
     return "text" in token && typeof token.text === "string"
@@ -240,8 +244,6 @@ function toSpans(tokens: Token[], format: Format): Span[] {
       : [];
   });
 }
-
-const LINE_BREAK_TAG = /^<br\s*\/?>$/i;
 
 function toLinkSpans(link: Tokens.Link | Tokens.Image, format: Format): Span[] {
   const url = toUrl(link.href);

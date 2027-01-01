@@ -247,6 +247,14 @@ Hello world!`);
       expect(result).toBe("Hello\nworld\n!");
     });
 
+    test.each(["<br>", "<br/>", "<br />"])(
+      "drops the spaces around a %s",
+      (lineBreak) => {
+        const result = markdownToSlack(`Hello ${lineBreak} world!`);
+        expect(result).toBe("Hello\nworld!");
+      },
+    );
+
     test("keeps a hard line-break", () => {
       const result = markdownToSlack("Hello  \nworld!");
       expect(result).toBe("Hello\nworld!");
@@ -284,6 +292,11 @@ Hello world!`);
         markdown: "**one<br>two**",
         expected: "*one*\n*two*",
       },
+      {
+        formatting: "bold with spaces around a <br>",
+        markdown: "**one <br> two**",
+        expected: "*one*\n*two*",
+      },
     ])(
       "marks each line of a $formatting split by a line-break",
       ({ markdown, expected }) => {
@@ -294,6 +307,11 @@ Hello world!`);
 
     test("replaces a hard line-break with a space in a link text", () => {
       const result = markdownToSlack("[one  \ntwo](https://example.com)");
+      expect(result).toBe("<https://example.com|one two>");
+    });
+
+    test("replaces a <br> and the spaces around it with a space in a link text", () => {
+      const result = markdownToSlack("[one <br> two](https://example.com)");
       expect(result).toBe("<https://example.com|one two>");
     });
   });
@@ -576,6 +594,28 @@ A &amp; B   | A &amp; B
 Link
 ---------------------
 https://x.io/?a=1&amp;b=2
+\`\`\``);
+    });
+
+    test("shows only the text of a link without URL in a cell", () => {
+      const result = markdownToSlack(`| Link |
+|------|
+| [docs]() |`);
+      expect(result).toBe(`\`\`\`
+Link
+----
+docs
+\`\`\``);
+    });
+
+    test("replaces a <br> with a space in a cell, for a row is a single line", () => {
+      const result = markdownToSlack(`| Steps |
+|-------|
+| one<br>two |`);
+      expect(result).toBe(`\`\`\`
+Steps
+-------
+one two
 \`\`\``);
     });
 
