@@ -35,11 +35,13 @@ const renderer = {
   },
 
   html(token) {
-    return token.text
+    const html = token.text
       .replace(/<br\s*\/{0,1}>/g, "\n")
       .replace(/<\/{0,1}del>/g, "~")
       .replace(/<\/{0,1}s>/g, "~")
       .replace(/<\/{0,1}strike>/g, "~");
+    // Slack would read a tag like `<!channel>` as a mention.
+    return escapeMrkdwn(html);
   },
 
   heading(token) {
@@ -370,8 +372,12 @@ function toPlainText(tokens: Token[], parser: Parser) {
 
 // Decoded first: marked leaves the entities of a URL as written.
 function toMrkdwnUrl(href: string) {
-  return escapeMrkdwn(cleanUrl(decodeEntities(href)));
+  const url = escapeMrkdwn(cleanUrl(decodeEntities(href)));
+  return STARTS_LIKE_A_MENTION.test(url) ? "" : url;
 }
+
+// Slack reads `<!channel|x>`, `<@U123|x>` and `<#C123|x>` as mentions, not links.
+const STARTS_LIKE_A_MENTION = /^[!@#]/;
 
 export function cleanUrl(href: string) {
   try {

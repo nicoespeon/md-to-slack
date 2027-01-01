@@ -58,6 +58,7 @@ Both take a Markdown string. Here is how they differ:
   - A code fence (` ``` `) written in a cell would close that code block, so an invisible character is inserted between its backticks.
 - The language of a code block is dropped, because Slack would display it as a line of code.
 - Horizontal rules (`---`) are left as written.
+- HTML tags are shown as written, except `<br>` which is a line break.
 
 ### 🧩 Block Kit output
 
@@ -145,9 +146,9 @@ const blocks: SlackBlock[] = markdownToSlackBlocks(markdown);
 
 ### 🦺 Security consideration
 
-`md-to-slack` doesn't sanitize your text, it only converts the syntax.
+`md-to-slack` escapes the characters Slack interprets (`&`, `<` and `>`) in text, code and HTML. Nothing in your Markdown can turn into a mention like `<!channel>`, or into a link that was not written as one.
 
-If your Markdown input was generated from an external source, consider sanitizing it before sending it to Slack to avoid [cross-site scripting XSS](https://en.wikipedia.org/wiki/Cross-site_scripting) attacks.
+Links written in Markdown are kept as links, and they can point anywhere. If your Markdown comes from an external source, check its links before sending it to Slack.
 
 ## 🤔 Why not Slack's own Markdown support?
 

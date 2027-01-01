@@ -45,6 +45,50 @@ describe("Markdown to Slack", () => {
     },
   );
 
+  test.each([
+    {
+      html: "a block tag",
+      markdown: "<div>x</div>",
+      expected: "&lt;div&gt;x&lt;/div&gt;",
+    },
+    {
+      html: "an inline tag",
+      markdown: "a <b>bold</b> c",
+      expected: "a &lt;b&gt;bold&lt;/b&gt; c",
+    },
+    {
+      html: "a comment",
+      markdown: "<!-- <!channel> -->",
+      expected: "&lt;!-- &lt;!channel&gt; --&gt;",
+    },
+    {
+      html: "a mention of the channel",
+      markdown: "<!channel> hi",
+      expected: "&lt;!channel&gt; hi",
+    },
+    {
+      html: "a mention of who is here",
+      markdown: "<!here>",
+      expected: "&lt;!here&gt;",
+    },
+    {
+      html: "an attribute holding a mention",
+      markdown: "a <span title='<!here>'>x</span>",
+      expected: "a &lt;span title='&lt;!here&gt;'&gt;x&lt;/span&gt;",
+    },
+    {
+      html: "an attribute holding an entity",
+      markdown: '<span title="a &amp; b">x</span>',
+      expected: '&lt;span title="a &amp;amp; b"&gt;x&lt;/span&gt;',
+    },
+  ])(
+    "shows $html as written, so that Slack doesn't interpret it",
+    ({ markdown, expected }) => {
+      const result = markdownToSlack(markdown);
+      expect(result).toBe(expected);
+    },
+  );
+
   describe("converts bold to Slack syntax", () => {
     test("supports **", () => {
       const result = markdownToSlack("Hello **world**! How are **you**?");
@@ -167,6 +211,20 @@ describe("Markdown to Slack", () => {
       { markdown: "![]()", expected: "" },
     ])(
       "keeps only the text of $markdown, which has no URL",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
+    test.each([
+      { markdown: "[x](!channel)", expected: "x" },
+      { markdown: "[x](@U123)", expected: "x" },
+      { markdown: "[x](#C123)", expected: "x" },
+      { markdown: "[x](&#33;channel)", expected: "x" },
+      { markdown: "![x](!channel)", expected: "x" },
+    ])(
+      "keeps only the text of $markdown, whose URL Slack would read as a mention",
       ({ markdown, expected }) => {
         const result = markdownToSlack(markdown);
         expect(result).toBe(expected);
@@ -1111,17 +1169,17 @@ x | y
       {
         item: "an item",
         markdown: "- <div>x</div>\n  - a\n- b",
-        expected: "• <div>x</div>\n  - a\n• b",
+        expected: "• &lt;div&gt;x&lt;/div&gt;\n  - a\n• b",
       },
       {
         item: "a nested item",
         markdown: "- a\n  - <div>x</div>\n    - b\n- c",
-        expected: "• a\n  • <div>x</div>\n    - b\n• c",
+        expected: "• a\n  • &lt;div&gt;x&lt;/div&gt;\n    - b\n• c",
       },
       {
         item: "an ordered item",
         markdown: "1. <div>x</div>\n   - a\n2. b",
-        expected: "1. <div>x</div>\n   - a\n2. b",
+        expected: "1. &lt;div&gt;x&lt;/div&gt;\n   - a\n2. b",
       },
     ])(
       "keeps the lines of an HTML block inside $item",
@@ -1135,17 +1193,17 @@ x | y
       {
         position: "after the text of the item",
         markdown: "- a\n  <div>x</div>\n- b",
-        expected: "• a\n  <div>x</div>\n• b",
+        expected: "• a\n  &lt;div&gt;x&lt;/div&gt;\n• b",
       },
       {
         position: "after a blank line",
         markdown: "- a\n\n  <div>x</div>\n- b",
-        expected: "• a\n\n  <div>x</div>\n• b",
+        expected: "• a\n\n  &lt;div&gt;x&lt;/div&gt;\n• b",
       },
       {
         position: "before a nested list",
         markdown: "- <!-- c -->\n  - a",
-        expected: "• <!-- c -->\n  • a",
+        expected: "• &lt;!-- c --&gt;\n  • a",
       },
     ])(
       "puts an HTML block on its own line under the item when it is $position",

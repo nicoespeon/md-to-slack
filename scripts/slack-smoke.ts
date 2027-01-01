@@ -560,6 +560,29 @@ const cases: SmokeCase[] = [
     expected: "accepted",
     payload: blocksFrom("# Title<br>more\n\nParagraph after the header"),
   },
+  {
+    name: "text: raw HTML is shown as written",
+    expected: "accepted",
+    payload: textFrom(
+      [
+        "A paragraph with <b>bold</b> in it",
+        "<div>x</div>",
+        "<!channel> and <!here> must show as text, not mention anyone",
+        "<!-- a comment -->",
+        "<@U123> and [a link](!channel) must not mention anyone either",
+      ].join("\n\n"),
+    ),
+  },
+  {
+    name: "blocks: raw HTML in a header and a table",
+    expected: "accepted",
+    payload: blocksFrom(
+      [
+        "# <!channel> title",
+        "| Plain | Bold |\n| - | - |\n| <!here> | **<!channel>** |",
+      ].join("\n\n"),
+    ),
+  },
 ];
 
 type SmokeCase = {
