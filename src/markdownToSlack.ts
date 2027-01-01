@@ -3,6 +3,7 @@ import {
   marked,
   MarkedExtension,
   Parser,
+  RendererExtension,
   TextRenderer,
   Token,
   TokenizerExtension,
@@ -40,7 +41,7 @@ const renderer = {
       .replace(/<\/{0,1}del>/g, "~")
       .replace(/<\/{0,1}s>/g, "~")
       .replace(/<\/{0,1}strike>/g, "~");
-    // Slack would read a tag like `<!channel>` as a mention.
+    // Slack would read a tag as a link or a mention.
     return escapeMrkdwn(html);
   },
 
@@ -257,6 +258,41 @@ const lineBreakTag = {
 // The spaces around it would end a line and start the next one.
 const LINE_BREAK_TAG = / *<br\s*\/?> */i;
 
+// The only way to mention through the API: who writes one means it.
+const slackMention = {
+  name: "slackMention",
+  level: "inline",
+  start(src) {
+    return src.search(SLACK_MENTION);
+  },
+  tokenizer(src) {
+    // A mention in the text of a link would break the link.
+    if (this.lexer.state.inLink) {
+      return undefined;
+    }
+
+    const match = SLACK_MENTION.exec(src);
+    return match?.index === 0
+      ? { type: "slackMention", raw: match[0], text: match[0] }
+      : undefined;
+  },
+  renderer(token) {
+    return token.raw;
+  },
+} satisfies TokenizerExtension & RendererExtension;
+
+const tokenizer = {
+  html(src) {
+    const startsWithMention = src.search(SLACK_MENTION) === src.search(/\S/);
+    // marked reads `<!channel>` as HTML. Undefined: not HTML, so a paragraph.
+    return startsWithMention ? undefined : false;
+  },
+} satisfies MarkedExtension["tokenizer"];
+
+// Strict: anything else between the brackets is shown as written.
+const SLACK_MENTION =
+  /<(?:!(?:channel|here|everyone)|!subteam\^S[A-Z0-9]+|@[UW][A-Z0-9]+|#C[A-Z0-9]+)(?:\|[^<>\n]+)?>/;
+
 function escapeMrkdwn(text: string) {
   return (
     text
@@ -405,7 +441,7 @@ function unwrap(tokens: Token[], types: Token["type"][]): Token[] {
   });
 }
 
-marked.use({ renderer, extensions: [lineBreakTag] });
+marked.use({ renderer, tokenizer, extensions: [lineBreakTag, slackMention] });
 
 /**
  * Converts Markdown into a mrkdwn string, to use wherever Slack takes mrkdwn.

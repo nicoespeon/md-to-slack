@@ -62,14 +62,9 @@ describe("Markdown to Slack", () => {
       expected: "&lt;!-- &lt;!channel&gt; --&gt;",
     },
     {
-      html: "a mention of the channel",
-      markdown: "<!channel> hi",
-      expected: "&lt;!channel&gt; hi",
-    },
-    {
-      html: "a mention of who is here",
-      markdown: "<!here>",
-      expected: "&lt;!here&gt;",
+      html: "a tag around a mention",
+      markdown: "<div><!channel></div>",
+      expected: "&lt;div&gt;&lt;!channel&gt;&lt;/div&gt;",
     },
     {
       html: "an attribute holding a mention",
@@ -88,6 +83,141 @@ describe("Markdown to Slack", () => {
       expect(result).toBe(expected);
     },
   );
+
+  describe("Slack mentions written in the Markdown", () => {
+    test.each([
+      "<!channel>",
+      "<!here>",
+      "<!everyone>",
+      "<!here|here>",
+      "<@U012AB3CD>",
+      "<@W012AB3CD>",
+      "<@U012AB3CD|Ada L.>",
+      "<#C123ABC456>",
+      "<#C123ABC456|my_*team*>",
+      "<!subteam^SAZ94GDB8>",
+      "<!subteam^SAZ94GDB8|@support team>",
+    ])("keeps %s, so that Slack notifies", (mention) => {
+      const result = markdownToSlack(`Hey ${mention}, the build is **done**`);
+      expect(result).toBe(`Hey ${mention}, the build is *done*`);
+    });
+
+    test.each([
+      {
+        place: "at the start of a line",
+        markdown: "<!channel> the build is **done**",
+        expected: "<!channel> the build is *done*",
+      },
+      {
+        place: "alone in a paragraph",
+        markdown: "Hello\n\n<!here>\n\nBye",
+        expected: "Hello\n\n<!here>\n\nBye",
+      },
+      {
+        place: "next to another one",
+        markdown: "<!here><@U012AB3CD>",
+        expected: "<!here><@U012AB3CD>",
+      },
+      {
+        place: "next to characters to escape",
+        markdown: "<!here> 1 < 2 & <b>",
+        expected: "<!here> 1 &lt; 2 &amp; &lt;b&gt;",
+      },
+      {
+        place: "in a heading",
+        markdown: "# <!here> release",
+        expected: "*<!here> release*",
+      },
+      {
+        place: "in bold, italic and strikethrough",
+        markdown: "**<!here>** _<@U012AB3CD>_ ~~<#C123ABC456>~~",
+        expected: "*<!here>* _<@U012AB3CD>_ ~<#C123ABC456>~",
+      },
+      {
+        place: "in the items of a list",
+        markdown: "- <!channel> first\n- then <@U012AB3CD>",
+        expected: "• <!channel> first\n• then <@U012AB3CD>",
+      },
+      {
+        place: "in a quote",
+        markdown: "> <!channel> hi",
+        expected: "> <!channel> hi",
+      },
+    ])("keeps a mention $place", ({ markdown, expected }) => {
+      const result = markdownToSlack(markdown);
+      expect(result).toBe(expected);
+    });
+
+    test.each([
+      {
+        place: "inline code",
+        markdown: "`<!channel>`",
+        expected: "`&lt;!channel&gt;`",
+      },
+      {
+        place: "a code block",
+        markdown: "```\n<!channel>\n```",
+        expected: "```\n&lt;!channel&gt;\n```",
+      },
+      {
+        place: "a table",
+        markdown: "| a |\n| - |\n| <!channel> |",
+        expected: "```\na\n----------\n&lt;!channel&gt;\n```",
+      },
+      {
+        place: "the text of a link",
+        markdown: "[<!channel>](https://example.com)",
+        expected: "<https://example.com|&lt;!channel&gt;>",
+      },
+      {
+        place: "the alt of an image",
+        markdown: "![<!channel>](https://example.com/a.png)",
+        expected: "<https://example.com/a.png|&lt;!channel&gt;>",
+      },
+    ])(
+      "shows a mention as written in $place, where it must not notify",
+      ({ markdown, expected }) => {
+        const result = markdownToSlack(markdown);
+        expect(result).toBe(expected);
+      },
+    );
+
+    test.each([
+      {
+        markdown: "<!channel onclick=alert(1)>",
+        expected: "&lt;!channel onclick=alert(1)&gt;",
+      },
+      {
+        markdown: "<!date^1392734382^{date}|today>",
+        expected: "&lt;!date^1392734382^{date}|today&gt;",
+      },
+      { markdown: "<!Channel>", expected: "&lt;!Channel&gt;" },
+      { markdown: "<!channels>", expected: "&lt;!channels&gt;" },
+      { markdown: "< !here>", expected: "&lt; !here&gt;" },
+      { markdown: "<!here|>", expected: "&lt;!here|&gt;" },
+      { markdown: "<!here|a<b>", expected: "&lt;!here|a&lt;b&gt;" },
+      { markdown: "<!here|a\nb>", expected: "&lt;!here|a\nb&gt;" },
+      { markdown: "<@ U012AB3CD>", expected: "&lt;@ U012AB3CD&gt;" },
+      { markdown: "<@u012ab3cd>", expected: "&lt;@u012ab3cd&gt;" },
+      { markdown: "<@X012AB3CD>", expected: "&lt;@X012AB3CD&gt;" },
+      { markdown: "<@U012AB3CD", expected: "&lt;@U012AB3CD" },
+      { markdown: "<#c123abc456>", expected: "&lt;#c123abc456&gt;" },
+      { markdown: "<#D123ABC456>", expected: "&lt;#D123ABC456&gt;" },
+      {
+        markdown: "<!subteam^U012AB3CD>",
+        expected: "&lt;!subteam^U012AB3CD&gt;",
+      },
+      { markdown: "&lt;!channel&gt;", expected: "&lt;!channel&gt;" },
+      { markdown: "&#60;!channel&#62;", expected: "&lt;!channel&gt;" },
+      { markdown: "\\<!channel>", expected: "&lt;!channel&gt;" },
+      { markdown: "@channel", expected: "@channel" },
+      { markdown: "@here", expected: "@here" },
+      { markdown: "@ada", expected: "@ada" },
+    ])("doesn't turn $markdown into a mention", ({ markdown, expected }) => {
+      const result = markdownToSlack(`a ${markdown} b`);
+      expect(result).toBe(`a ${expected} b`);
+    });
+  });
 
   describe("converts bold to Slack syntax", () => {
     test("supports **", () => {
