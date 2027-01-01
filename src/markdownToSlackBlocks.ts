@@ -329,8 +329,7 @@ function groupConsecutiveText(tokens: Token[]) {
 }
 
 type TokenGroup =
-  | { kind: "text"; tokens: Token[] }
-  | { kind: "standalone"; block: SlackBlock };
+  { kind: "text"; tokens: Token[] } | { kind: "standalone"; block: SlackBlock };
 
 const MAX_SECTION_TEXT_LENGTH = 3000;
 
@@ -462,11 +461,7 @@ function toSection(text: string): SectionBlock {
  * const blocks: SlackBlock[] = markdownToSlackBlocks(markdown);
  */
 export type SlackBlock =
-  | SectionBlock
-  | HeaderBlock
-  | DividerBlock
-  | ImageBlock
-  | TableBlock;
+  SectionBlock | HeaderBlock | DividerBlock | ImageBlock | TableBlock;
 
 type SectionBlock = { type: "section"; text: MrkdwnText };
 

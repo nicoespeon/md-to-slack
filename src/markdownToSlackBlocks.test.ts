@@ -653,9 +653,7 @@ describe("Markdown to Slack blocks", () => {
         '![](https://example.com/cat.png "A cat &copy;")',
       );
 
-      expect(result).toEqual([
-        image("https://example.com/cat.png", "A cat ©"),
-      ]);
+      expect(result).toEqual([image("https://example.com/cat.png", "A cat ©")]);
     });
 
     test("falls back on a default alt when it has no alt nor title", () => {
