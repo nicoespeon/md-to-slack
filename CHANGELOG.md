@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/nicoespeon/md-to-slack/compare/v1.3.0...v1.3.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* keep Slack mentions written in the Markdown ([#124](https://github.com/nicoespeon/md-to-slack/issues/124)) ([95c8c72](https://github.com/nicoespeon/md-to-slack/commit/95c8c7283670d83d3ec1e3c42291315627809bc4))
+
 ## [1.3.0](https://github.com/nicoespeon/md-to-slack/compare/v1.2.0...v1.3.0) (2027-01-01)
 
 
