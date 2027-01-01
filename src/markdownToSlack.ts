@@ -93,7 +93,7 @@ const renderer = {
           // Paragraphs go inline too: the item separates its own blocks.
           const block =
             isParagraph && "tokens" in t && t.tokens
-              ? this.parser.parseInline(t.tokens)
+              ? this.parser.parseInline(joinLoneLineBreaks(t.tokens))
               : parseBlock(t);
 
           const isAligned = isParagraph || t.type === "html";
@@ -241,6 +241,24 @@ const renderer = {
 
   // #endregion
 } satisfies MarkedExtension["renderer"];
+
+// A <br> alone on its line breaks the line already: the one before it must not.
+function joinLoneLineBreaks(tokens: Token[]) {
+  return tokens.map((token, i) => {
+    const next = tokens[i + 1];
+    const afterNext = tokens[i + 2];
+    const isBeforeLoneLineBreak =
+      next?.type === "br" && (!afterNext || afterNext.raw.startsWith("\n"));
+
+    return isText(token) && isBeforeLoneLineBreak
+      ? { ...token, text: token.text.replace(/\n$/, "") }
+      : token;
+  });
+}
+
+function isText(token: Token): token is Tokens.Text {
+  return token.type === "text";
+}
 
 // Lexed like a hard line-break, so that it is one wherever inline HTML goes.
 const lineBreakTag = {
