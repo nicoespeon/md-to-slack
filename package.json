@@ -48,7 +48,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-n": "18.6.0",
     "husky": "^9.1.7",
-    "lint-staged": "^16.1.0",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.4.2",
     "prettier-plugin-curly": "^0.4.1",
     "prettier-plugin-packagejson": "^3.0.0",
