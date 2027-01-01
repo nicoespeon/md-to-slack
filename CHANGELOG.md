@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.2](https://github.com/nicoespeon/md-to-slack/compare/v1.3.1...v1.3.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* keep a single blank line for a &lt;br&gt; alone on its line in a list ([#136](https://github.com/nicoespeon/md-to-slack/issues/136)) ([41c6731](https://github.com/nicoespeon/md-to-slack/commit/41c6731f5ac4f601afbc067c251547fb231e3667))
+
 ## [1.3.1](https://github.com/nicoespeon/md-to-slack/compare/v1.3.0...v1.3.1) (2027-01-01)
 
 
