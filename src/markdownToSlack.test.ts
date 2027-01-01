@@ -1295,6 +1295,15 @@ x | y
 • b`);
     });
 
+    test("converts a <br> between two lines of an item to a single blank line", () => {
+      const result = markdownToSlack(`- a
+  <br>
+  b`);
+      expect(result).toBe(`• a
+
+  b`);
+    });
+
     test.each([
       {
         item: "an item",
