@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.3.0](https://github.com/nicoespeon/md-to-slack/compare/v1.2.0...v1.3.0) (2027-01-01)
+
+
+### Features
+
+* add markdownToSlackBlocks to convert Markdown into Block Kit sections ([#92](https://github.com/nicoespeon/md-to-slack/issues/92)) ([c4388cd](https://github.com/nicoespeon/md-to-slack/commit/c4388cdec91507adfd3860a1da0b22c0ceca1009))
+* render a standalone image as an image block ([#97](https://github.com/nicoespeon/md-to-slack/issues/97)) ([67c9e86](https://github.com/nicoespeon/md-to-slack/commit/67c9e86b75fd802da93dbe14d840f25a6b00e7a6))
+* render a table as a table block ([#98](https://github.com/nicoespeon/md-to-slack/issues/98)) ([9fcd28d](https://github.com/nicoespeon/md-to-slack/commit/9fcd28d51c496aeb3c4a853dc23e1c75a3d5a023))
+* render formatting and links in the cells of a table block ([#115](https://github.com/nicoespeon/md-to-slack/issues/115)) ([2f7e1eb](https://github.com/nicoespeon/md-to-slack/commit/2f7e1ebf5866335b3ed3265568dfaafd67b07a99))
+* render the items of a bulleted list with a bullet ([#116](https://github.com/nicoespeon/md-to-slack/issues/116)) ([9754801](https://github.com/nicoespeon/md-to-slack/commit/9754801dbc110a4a82cd0717b03038183c7a38a3))
+* render top-level headings and horizontal rules as header and divider blocks ([#96](https://github.com/nicoespeon/md-to-slack/issues/96)) ([3a2209d](https://github.com/nicoespeon/md-to-slack/commit/3a2209dfecabd06d2b6b73ea766251ac43b999a6))
+
+
+### Bug Fixes
+
+* decode every HTML entity written in the Markdown ([#117](https://github.com/nicoespeon/md-to-slack/issues/117)) ([0c573de](https://github.com/nicoespeon/md-to-slack/commit/0c573ded1f3bcd2e3c7cfa5d8ce273b731445ba9))
+* display entities and code as written in the Markdown ([#110](https://github.com/nicoespeon/md-to-slack/issues/110)) ([03a2c92](https://github.com/nicoespeon/md-to-slack/commit/03a2c92f6107396af54a98095d8548023441fa60))
+* drop the language of code blocks, which Slack displays as code ([#107](https://github.com/nicoespeon/md-to-slack/issues/107)) ([464485d](https://github.com/nicoespeon/md-to-slack/commit/464485da04308f6cc20cfa4371ce6a737e9df42c))
+* escape the HTML written in the Markdown, so it can't mention anyone ([#122](https://github.com/nicoespeon/md-to-slack/issues/122)) ([27429b1](https://github.com/nicoespeon/md-to-slack/commit/27429b13c92c90628be791aa2319b474a707b543))
+* handle a &lt;br&gt; like a line break everywhere ([#119](https://github.com/nicoespeon/md-to-slack/issues/119)) ([f1d5854](https://github.com/nicoespeon/md-to-slack/commit/f1d585499ee3f5eefedbaf1c7e0ed0c69cfbcbd9))
+* handle inline code on two lines, & in URLs and links without URL ([#114](https://github.com/nicoespeon/md-to-slack/issues/114)) ([ff70ea7](https://github.com/nicoespeon/md-to-slack/commit/ff70ea70f68513e40cedbbd0e5076d400c91d8e3))
+* handle more edge cases in headers, long sections and tables ([#112](https://github.com/nicoespeon/md-to-slack/issues/112)) ([6b1e343](https://github.com/nicoespeon/md-to-slack/commit/6b1e3433bece656b99caf8b8a27c975ee826d44d))
+* keep a block on its own line when it directly follows a blockquote, a list or a code block ([#95](https://github.com/nicoespeon/md-to-slack/issues/95)) ([d99d50a](https://github.com/nicoespeon/md-to-slack/commit/d99d50a89bd1284f722f67ee041e0d2d0bb1f334))
+* keep a block on its own line when it directly follows a paragraph ([#93](https://github.com/nicoespeon/md-to-slack/issues/93)) ([4e026c4](https://github.com/nicoespeon/md-to-slack/commit/4e026c4077cf0402f4b4eec702e4c8951d45904c))
+* keep a hard line break instead of gluing the two lines ([#111](https://github.com/nicoespeon/md-to-slack/issues/111)) ([68e1632](https://github.com/nicoespeon/md-to-slack/commit/68e16323e80abec3fcd6e2454958083d54c71351))
+* keep an HTML block of a list item on its own line ([#120](https://github.com/nicoespeon/md-to-slack/issues/120)) ([663fb87](https://github.com/nicoespeon/md-to-slack/commit/663fb87a9b488f38cc9211816255601192b99faa))
+* keep every line of a blockquote in the quote ([#109](https://github.com/nicoespeon/md-to-slack/issues/109)) ([72d58f0](https://github.com/nicoespeon/md-to-slack/commit/72d58f0d51334536d112ccaf2b71086c3bbe2af5))
+* keep everything that belongs to a list item aligned under its text ([#113](https://github.com/nicoespeon/md-to-slack/issues/113)) ([c83d99a](https://github.com/nicoespeon/md-to-slack/commit/c83d99aa620ff7b8043e0b6f2ab36d49159e50f2))
+* only render png, jpg and gif images as image blocks ([#105](https://github.com/nicoespeon/md-to-slack/issues/105)) ([393d6c3](https://github.com/nicoespeon/md-to-slack/commit/393d6c32496b192e9e6db87644d47044bf631bd7))
+* split a line over 3,000 characters between two words, never inside a link ([#121](https://github.com/nicoespeon/md-to-slack/issues/121)) ([dcbc143](https://github.com/nicoespeon/md-to-slack/commit/dcbc14349324c3a30a05bf5759db65bd18035e7a))
+
 ## [1.2.0](https://github.com/nicoespeon/md-to-slack/compare/v1.1.8...v1.2.0) (2026-11-16)
 
 
