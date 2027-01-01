@@ -148,9 +148,13 @@ const blocks: SlackBlock[] = markdownToSlackBlocks(markdown);
 
 ### 🦺 Security consideration
 
-`md-to-slack` escapes the characters Slack interprets (`&`, `<` and `>`) in text, code and HTML. Nothing in your Markdown can turn into a mention like `<!channel>`, or into a link that was not written as one.
+`md-to-slack` escapes the characters Slack interprets (`&`, `<` and `>`) in text, code and HTML. HTML tags are shown as written, and nothing becomes a link that was not written as one.
 
-Links written in Markdown are kept as links, and they can point anywhere. If your Markdown comes from an external source, check its links before sending it to Slack.
+Slack mentions written in the Markdown are kept, and they will notify: `<!channel>`, `<!here>`, `<!everyone>`, a user `<@U012AB3CD>`, a channel `<#C123ABC456>` or a user group `<!subteam^SAZ94GDB8>`. They are shown as written in code, in the text of a link and inside an HTML tag. So are they where Slack takes no mrkdwn: a header, a table or an image block. To show one as text anywhere else, write `\<!channel>`.
+
+A plain `@channel` is not converted: it stays text.
+
+Links written in Markdown are kept as links, and they can point anywhere. If your Markdown comes from an external source, check its links and its mentions before sending it to Slack.
 
 ## 🤔 Why not Slack's own Markdown support?
 

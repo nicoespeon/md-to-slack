@@ -567,11 +567,15 @@ const cases: SmokeCase[] = [
       [
         "A paragraph with <b>bold</b> in it",
         "<div>x</div>",
-        "<!channel> and <!here> must show as text, not mention anyone",
         "<!-- a comment -->",
-        "<@U123> and [a link](!channel) must not mention anyone either",
+        "<!channel onclick=x> and [a link](!channel) must not mention anyone",
       ].join("\n\n"),
     ),
+  },
+  {
+    name: "text: <!channel> mentions the channel, its code span shows as text",
+    expected: "accepted",
+    payload: textFrom("<!channel> is a **mention**, `<!channel>` is not"),
   },
   {
     name: "blocks: raw HTML in a header and a table",

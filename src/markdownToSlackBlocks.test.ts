@@ -22,6 +22,61 @@ describe("Markdown to Slack blocks", () => {
     ]);
   });
 
+  test("keeps a Slack mention in a section, so that Slack notifies", () => {
+    const result = markdownToSlackBlocks("<!channel> the build is **done**");
+    expect(result).toEqual([
+      {
+        type: "section",
+        text: { type: "mrkdwn", text: "<!channel> the build is *done*" },
+      },
+    ]);
+  });
+
+  test("shows a Slack mention as written where Slack takes no mrkdwn", () => {
+    const result = markdownToSlackBlocks(
+      [
+        "# <!here> release",
+        "![<!here>](https://example.com/a.png)",
+        "| a | b |\n| - | - |\n| <!here> | **<@U012AB3CD>** |",
+      ].join("\n\n"),
+    );
+    expect(result).toEqual([
+      { type: "header", text: { type: "plain_text", text: "<!here> release" } },
+      {
+        type: "image",
+        image_url: "https://example.com/a.png",
+        alt_text: "<!here>",
+      },
+      {
+        type: "table",
+        rows: [
+          [
+            { type: "raw_text", text: "a" },
+            { type: "raw_text", text: "b" },
+          ],
+          [
+            { type: "raw_text", text: "<!here>" },
+            {
+              type: "rich_text",
+              elements: [
+                {
+                  type: "rich_text_section",
+                  elements: [
+                    {
+                      type: "text",
+                      text: "<@U012AB3CD>",
+                      style: { bold: true },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        ],
+      },
+    ]);
+  });
+
   test("merges consecutive text into one section, between the blocks that stand alone", () => {
     const markdown = [
       "# Title",
